@@ -1,405 +1,394 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador de UPS · Data Center San Martín</title>
-    <style>
-        :root{
-            --bg:#090c11; --bg2:#0d1219; --surface:#141a22; --surface2:#10151d;
-            --border:#232c39; --border2:#2c3848;
-            --text:#e6edf3; --muted:#8b97a7; --muted2:#5f6b7a;
-            --ac:#00ffcc; --bat:#ff9900; --byp:#00aaff; --off:#2a3340;
-            --warn:#ffcc00; --crit:#ff5500;
-            --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-        }
-        *{box-sizing:border-box;}
-        body{
-            background:
-                radial-gradient(1200px 600px at 50% -10%, rgba(0,255,204,.05), transparent 60%),
-                radial-gradient(900px 500px at 90% 110%, rgba(0,170,255,.05), transparent 60%),
-                var(--bg);
-            color:var(--text);
-            font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
-            margin:0; padding:24px 20px 40px; line-height:1.5;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Maniobras UPS · Vertiv Liebert APM 300 kVA · DCSM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500;700&family=Saira:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+    --bg:#080b10; --bg2:#0c1117; --surface:#121820; --surface2:#0e141b;
+    --border:#212b38; --border2:#2b3747;
+    --text:#e8eef4; --muted:#8d99a9; --muted2:#5e6a79;
+    --ac:#26cf85; --bat:#f5a623; --byp:#3fa9f5; --off:#2a3340;
+    --warn:#ffc53d; --crit:#ff4d4d;
+    --sans:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --disp:"Saira","IBM Plex Sans","Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html{scrollbar-color:#2b3747 #0c1117;}
+body{
+    background:
+        radial-gradient(1100px 560px at 50% -12%, rgba(38,207,133,.05), transparent 60%),
+        radial-gradient(900px 500px at 92% 112%, rgba(63,169,245,.05), transparent 60%),
+        var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    margin:0; padding:22px 20px 46px; line-height:1.5;
+}
+.wrap{max-width:1680px; margin:0 auto;}
 
-        /* ---------- Encabezado ---------- */
-        header{max-width:1640px; margin:0 auto 18px; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;}
-        .title-wrap h1{
-            margin:0; font-size:1.65rem; letter-spacing:.02em; font-weight:700; color:var(--text);
-        }
-        .title-wrap h1 b{color:var(--ac); font-weight:700;}
-        .title-wrap p{margin:4px 0 0; color:var(--muted); font-size:.86rem; letter-spacing:.04em;}
-        .badge{
-            display:inline-flex; align-items:center; gap:8px; font-size:.72rem; font-weight:700;
-            letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
-            border:1px solid var(--border2); border-radius:999px; padding:7px 14px; background:var(--surface);
-        }
-        .badge .dot{width:8px; height:8px; border-radius:50%; background:var(--ac); box-shadow:0 0 10px var(--ac);}
+/* ---------- Encabezado ---------- */
+header{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:14px;}
+.title-wrap h1{
+    margin:0; font-family:var(--disp); font-size:1.7rem; letter-spacing:.015em;
+    font-weight:800; color:var(--text); line-height:1.15;
+}
+.title-wrap h1 b{color:var(--ac); font-weight:800;}
+.title-wrap p{margin:5px 0 0; color:var(--muted); font-size:.86rem; letter-spacing:.03em;}
+.plate{
+    display:flex; align-items:center; gap:14px;
+    border:1px solid var(--border2); border-radius:12px; background:var(--surface);
+    padding:10px 16px;
+}
+.plate .brand{font-family:var(--disp); font-weight:800; font-size:1.02rem; letter-spacing:.05em; color:var(--text);}
+.plate .brand small{display:block; font-family:var(--sans); font-weight:600; font-size:.68rem; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; margin-top:1px;}
+.plate .kva{
+    font-family:var(--mono); font-weight:700; font-size:1.25rem; color:var(--ac);
+    border-left:1px solid var(--border2); padding-left:14px;
+}
+.plate .kva small{display:block; font-size:.62rem; color:var(--muted2); letter-spacing:.12em; text-transform:uppercase; font-family:var(--sans); font-weight:600;}
 
-        /* ---------- Barra de estado ---------- */
-        #status-bar{
-            max-width:1640px; margin:0 auto 18px; min-height:48px;
-            background:var(--surface); border:1px solid var(--border); border-radius:12px;
-            padding:8px; display:flex; flex-direction:column; gap:8px;
-        }
-        #status-bar:empty::before{
-            content:"✓  Operación normal — sistema energizado y dentro de parámetros";
-            color:#1fae8b; font-weight:600; font-size:.86rem; padding:8px 14px;
-            display:block; letter-spacing:.01em;
-        }
-        .alarm{padding:11px 16px; border-radius:8px; font-weight:600; font-size:.86rem; border-left:5px solid transparent;}
-        .alarm-warn{background:rgba(255,204,0,.08); color:var(--warn); border-color:var(--warn);}
-        .alarm-crit{background:rgba(255,85,0,.1); color:#ff7a3d; border-color:var(--crit); animation:flash 1.1s infinite;}
-        @media (prefers-reduced-motion:reduce){.alarm-crit{animation:none;}}
-        @keyframes flash{0%,100%{opacity:1;}50%{opacity:.55;}}
+/* ---------- Banner de modo de operación ---------- */
+#mode-banner{
+    display:grid; grid-template-columns:auto 1fr auto auto; gap:20px; align-items:center;
+    background:linear-gradient(180deg,var(--surface),var(--surface2));
+    border:1px solid var(--border); border-left:6px solid var(--off);
+    border-radius:14px; padding:14px 20px; margin-bottom:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.4); transition:border-color .3s;
+}
+#mode-banner.m-ac{border-left-color:var(--ac);}
+#mode-banner.m-bat{border-left-color:var(--bat);}
+#mode-banner.m-byp{border-left-color:var(--byp);}
+#mode-banner.m-crit{border-left-color:var(--crit);}
+.mode-name-wrap .eyebrow{font-size:.64rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted2);}
+#mode-name{
+    font-family:var(--disp); font-weight:800; font-size:1.5rem; letter-spacing:.03em;
+    line-height:1.1; color:var(--text); display:flex; align-items:center; gap:10px;
+}
+#mode-name .lamp{width:12px; height:12px; border-radius:50%; background:var(--off); flex-shrink:0;}
+#mode-banner.m-ac .lamp{background:var(--ac); box-shadow:0 0 12px var(--ac);}
+#mode-banner.m-bat .lamp{background:var(--bat); box-shadow:0 0 12px var(--bat); animation:pulse 1.2s infinite;}
+#mode-banner.m-byp .lamp{background:var(--byp); box-shadow:0 0 12px var(--byp);}
+#mode-banner.m-crit .lamp{background:var(--crit); box-shadow:0 0 12px var(--crit); animation:pulse .8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+@media (prefers-reduced-motion:reduce){#mode-banner .lamp, .alarm-crit, .guide-ring{animation:none !important;}}
+#mode-desc{font-size:.82rem; color:var(--muted); max-width:560px;}
+.mode-stat{text-align:right; min-width:130px;}
+.mode-stat .v{font-family:var(--mono); font-weight:700; font-size:1.35rem; color:var(--text); line-height:1.1;}
+.mode-stat .k{font-size:.62rem; color:var(--muted2); text-transform:uppercase; letter-spacing:.12em; font-weight:600; margin-top:3px;}
+#stat-aut .v{color:var(--ac);}
+#mode-banner.m-bat #stat-aut .v{color:var(--bat);}
+.loadbar{width:130px; height:7px; background:#0a0f15; border:1px solid var(--border); border-radius:99px; overflow:hidden; margin-top:6px;}
+.loadbar i{display:block; height:100%; background:var(--ac); width:0%; transition:width .3s; border-radius:99px;}
+@media (max-width:980px){#mode-banner{grid-template-columns:1fr; gap:10px;} .mode-stat{text-align:left;}}
 
-        /* ---------- Layout principal ---------- */
-        .main-layout{max-width:1640px; margin:0 auto; display:grid; grid-template-columns:280px minmax(0,1fr) 300px; gap:22px; align-items:start;}
-        @media (max-width:1180px){.main-layout{grid-template-columns:1fr;}}
+/* ---------- Barra de alarmas ---------- */
+#status-bar{
+    min-height:46px; background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:7px; display:flex; flex-direction:column; gap:7px; margin-bottom:16px;
+}
+#status-bar:empty::before{
+    content:"✓  Sin alarmas activas — sistema dentro de parámetros";
+    color:#25b483; font-weight:600; font-size:.85rem; padding:7px 14px; display:block;
+}
+.alarm{padding:10px 15px; border-radius:8px; font-weight:600; font-size:.85rem; border-left:5px solid transparent;}
+.alarm-warn{background:rgba(255,197,61,.08); color:var(--warn); border-color:var(--warn);}
+.alarm-crit{background:rgba(255,77,77,.1); color:#ff7a6b; border-color:var(--crit); animation:flash 1.1s infinite;}
+@keyframes flash{0%,100%{opacity:1;}50%{opacity:.55;}}
 
-        /* ---------- Paneles ---------- */
-        .panel{
-            background:linear-gradient(180deg,var(--surface),var(--surface2));
-            border:1px solid var(--border); border-radius:14px; padding:18px;
-            display:flex; flex-direction:column; gap:14px; box-shadow:0 10px 30px rgba(0,0,0,.45);
-        }
-        .panel-h{
-            display:flex; align-items:center; gap:9px; font-size:.72rem; font-weight:700;
-            letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
-            border-bottom:1px solid var(--border); padding-bottom:11px;
-        }
-        .panel-h .tick{width:3px; height:14px; border-radius:2px; background:var(--ac);}
-        .panel-h.bat .tick{background:var(--bat);}
-        .panel-h.calc .tick{background:var(--byp);}
-        .input-box{display:flex; flex-direction:column; gap:6px;}
-        label{font-size:.72rem; color:var(--muted); font-weight:600; letter-spacing:.02em;}
-        input[type=number]{
-            background:#060a0e; border:1px solid var(--border2); color:var(--ac);
-            padding:11px 12px; border-radius:9px; font-weight:700; font-family:var(--mono);
-            font-size:1rem; outline:none; transition:border-color .2s, box-shadow .2s; width:100%;
-        }
-        input[type=number]:focus{border-color:var(--ac); box-shadow:0 0 0 3px rgba(0,255,204,.15);}
+/* ---------- Layout principal ---------- */
+.main-layout{display:grid; grid-template-columns:308px minmax(0,1fr) 312px; gap:20px; align-items:start;}
+@media (max-width:1220px){.main-layout{grid-template-columns:1fr;}}
 
-        .note{
-            font-size:.72rem; color:var(--muted); background:#0a0e13; border:1px solid var(--border);
-            padding:11px 12px; border-radius:9px; line-height:1.5;
-        }
-        .note b{color:var(--text); font-weight:600;}
-        .note .k{color:var(--muted2);}
-        
-        .calc-step{font-size:.75rem; color:var(--muted); background:#0a0e13; border:1px solid var(--border); padding:10px; border-radius:9px; margin-bottom: 2px;}
-        .calc-step strong{color:var(--text);}
-        .calc-step .formula{font-family:var(--mono); font-size:.7rem; color:var(--byp); display:block; margin-top:4px;}
-        .calc-step .real-val{color:var(--text); font-weight:700;}
+/* ---------- Paneles ---------- */
+.panel{
+    background:linear-gradient(180deg,var(--surface),var(--surface2));
+    border:1px solid var(--border); border-radius:14px; padding:17px;
+    display:flex; flex-direction:column; gap:13px; box-shadow:0 10px 30px rgba(0,0,0,.45);
+}
+.panel + .panel{margin-top:18px;}
+.panel-h{
+    display:flex; align-items:center; gap:9px; font-size:.7rem; font-weight:700;
+    letter-spacing:.11em; text-transform:uppercase; color:var(--muted);
+    border-bottom:1px solid var(--border); padding-bottom:10px;
+}
+.panel-h .tick{width:3px; height:14px; border-radius:2px; background:var(--ac); flex-shrink:0;}
+.panel-h.bat .tick{background:var(--bat);}
+.panel-h.calc .tick{background:var(--byp);}
+.panel-h.crit .tick{background:var(--crit);}
+.input-box{display:flex; flex-direction:column; gap:6px;}
+label{font-size:.72rem; color:var(--muted); font-weight:600;}
+input[type=number]{
+    background:#060a0e; border:1px solid var(--border2); color:var(--ac);
+    padding:10px 12px; border-radius:9px; font-weight:700; font-family:var(--mono);
+    font-size:1rem; outline:none; transition:border-color .2s, box-shadow .2s; width:100%;
+}
+input[type=number]:focus{border-color:var(--ac); box-shadow:0 0 0 3px rgba(38,207,133,.15);}
 
-        .readout{
-            background:#06090d; border:1px solid var(--border); border-radius:11px;
-            padding:16px; text-align:center;
-        }
-        .readout .val{font-family:var(--mono); font-weight:800; font-size:2.1rem; display:block; line-height:1.1;}
-        .readout.aut .val{color:var(--bat);}
-        .readout.amp .val{color:var(--ac); font-size:1.55rem;}
-        .readout .cap{font-size:.66rem; color:var(--muted2); text-transform:uppercase; letter-spacing:.1em; margin-top:6px;}
+.note{
+    font-size:.72rem; color:var(--muted); background:#0a0e13; border:1px solid var(--border);
+    padding:10px 12px; border-radius:9px; line-height:1.55;
+}
+.note b{color:var(--text); font-weight:600;}
+.note .k{color:var(--muted2);}
 
-        /* ---------- Diagrama ---------- */
-        .diagram-card{
-            background:linear-gradient(180deg,#0c1118,#0a0e14);
-            border:1px solid var(--border); border-radius:16px; padding:10px;
-            box-shadow:0 16px 50px rgba(0,0,0,.55);
-        }
-        svg.diagram{width:100%; height:auto; display:block; border-radius:10px;}
+.calc-step{font-size:.74rem; color:var(--muted); background:#0a0e13; border:1px solid var(--border); padding:10px; border-radius:9px;}
+.calc-step strong{color:var(--text);}
+.calc-step .formula{font-family:var(--mono); font-size:.68rem; color:var(--byp); display:block; margin-top:4px;}
+.calc-step .real-val{color:var(--text); font-weight:700;}
 
-        .wire{fill:none; stroke:var(--off); stroke-width:4.5; transition:stroke .3s; stroke-linecap:round; stroke-linejoin:round;}
-        .wire.active{stroke:var(--ac); filter:drop-shadow(0 0 6px rgba(0,255,204,.7));}
-        .wire.battery{stroke:var(--bat); filter:drop-shadow(0 0 6px rgba(255,153,0,.7));}
-        .wire.resp{stroke:var(--byp); filter:drop-shadow(0 0 6px rgba(0,170,255,.7));}
-        .wire.short{stroke:#ff2d2d !important; stroke-width:11 !important; filter:drop-shadow(0 0 22px #ff2d2d) !important;}
+.readout{background:#06090d; border:1px solid var(--border); border-radius:11px; padding:14px; text-align:center;}
+.readout .val{font-family:var(--mono); font-weight:700; font-size:1.9rem; display:block; line-height:1.1;}
+.readout.aut .val{color:var(--bat);}
+.readout.amp .val{color:var(--ac); font-size:1.45rem;}
+.readout .cap{font-size:.64rem; color:var(--muted2); text-transform:uppercase; letter-spacing:.1em; margin-top:6px;}
 
-        .comp-rect{fill:#171c24; stroke:#3a4452; stroke-width:2; transition:.35s;}
-        .comp-rect.on-ac{fill:#04231c; stroke:var(--ac); filter:drop-shadow(0 0 9px rgba(0,255,204,.35));}
-        .comp-rect.on-dc{fill:#231603; stroke:var(--bat); filter:drop-shadow(0 0 9px rgba(255,153,0,.35));}
+/* ---------- Procedimientos guiados ---------- */
+.proc-btn{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    background:#0a0f15; border:1px solid var(--border2); color:var(--text);
+    padding:11px 12px; border-radius:10px; cursor:pointer; font-family:var(--sans);
+    font-weight:600; font-size:.8rem; transition:border-color .2s, background .2s;
+}
+.proc-btn:hover{border-color:var(--ac); background:#0c141b;}
+.proc-btn .n{
+    font-family:var(--mono); font-weight:700; font-size:.72rem; color:var(--ac);
+    border:1px solid rgba(38,207,133,.35); border-radius:6px; padding:2px 7px; flex-shrink:0;
+}
+.proc-btn:focus-visible, button.btn:focus-visible{outline:3px solid rgba(38,207,133,.4); outline-offset:2px;}
 
-        .zone{fill:none; stroke:#39424f; stroke-dasharray:7,7; stroke-width:1.6;}
-        .zone-fill{fill:rgba(255,255,255,.012);}
-        .zone-label{font-size:12px; font-weight:700; letter-spacing:.08em; fill:#6b7787; text-transform:uppercase;}
-        .bus-label{font-size:11px; font-weight:700; letter-spacing:.06em; fill:#5f6b7a;}
-        .txt-label{font-size:13px; fill:#fff; font-weight:700; pointer-events:none;}
-        .txt-breaker{font-size:14px; fill:var(--ac); font-weight:700; pointer-events:none;}
-        .txt-src{font-size:13px; font-weight:700; pointer-events:none;}
+#proc-active{display:none; flex-direction:column; gap:10px;}
+#proc-title{font-weight:700; font-size:.86rem; color:var(--text); line-height:1.35;}
+.step{
+    display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border-radius:9px;
+    border:1px solid var(--border); background:#0a0e13; font-size:.76rem; color:var(--muted2);
+    transition:.25s;
+}
+.step .dot{
+    width:20px; height:20px; border-radius:50%; flex-shrink:0; display:flex; align-items:center;
+    justify-content:center; font-size:.62rem; font-weight:700; font-family:var(--mono);
+    border:1.5px solid var(--border2); color:var(--muted2); margin-top:1px;
+}
+.step.current{border-color:var(--ac); background:rgba(38,207,133,.05); color:var(--text);}
+.step.current .dot{border-color:var(--ac); color:var(--ac); box-shadow:0 0 8px rgba(38,207,133,.4);}
+.step.done{color:var(--muted); opacity:.75;}
+.step.done .dot{background:var(--ac); border-color:var(--ac); color:#04130c;}
+.step b{color:inherit; font-weight:700; display:block;}
+.step small{display:block; margin-top:2px; line-height:1.4;}
+#proc-done{
+    display:none; padding:11px 13px; border-radius:9px; font-size:.78rem; font-weight:600;
+    background:rgba(38,207,133,.08); border:1px solid rgba(38,207,133,.4); color:#4be0a4; line-height:1.45;
+}
 
-        .switch-group{cursor:pointer;}
-        .switch-group:hover .switch-blade{filter:drop-shadow(0 0 7px currentColor);}
-        .switch-group .hit{fill:transparent;}
-        .switch-blade{stroke-width:7; transition:transform .2s ease, stroke .3s; stroke-linecap:round;}
+button.btn{
+    width:100%; padding:12px; border:none; border-radius:10px; cursor:pointer;
+    font-weight:700; font-size:.88rem; font-family:var(--sans); transition:filter .2s, transform .05s;
+}
+button.btn:active{transform:translateY(1px);}
+button.btn.primary{background:var(--ac); color:#04130c;}
+button.btn.primary:hover{filter:brightness(1.08);}
+button.btn.ghost{background:transparent; border:1px solid var(--border2); color:var(--muted); font-weight:600; font-size:.78rem; padding:9px;}
+button.btn.ghost:hover{border-color:var(--crit); color:#ff8a80;}
 
-        /* ---------- Leyenda ---------- */
-        .legend{display:flex; flex-direction:column; gap:10px;}
-        .leg-row{display:flex; align-items:center; gap:11px; font-size:.78rem; color:var(--text);}
-        .leg-line{width:26px; height:4px; border-radius:3px; flex-shrink:0;}
-        .leg-line.ac{background:var(--ac);} .leg-line.bat{background:var(--bat);}
-        .leg-line.byp{background:var(--byp);} .leg-line.off{background:var(--off);}
-        .leg-line.short{background:#ff2d2d;}
-        .leg-sw{display:inline-flex; gap:4px; align-items:center;}
-        .leg-blade{width:3px; height:16px; border-radius:2px; display:inline-block;}
-        .leg-blade.closed{background:#0f0;} .leg-blade.open{background:#f00; transform:rotate(38deg);}
+/* ---------- Modo evaluación ---------- */
+.mode-switch{display:flex; gap:5px; background:#0a0f15; border:1px solid var(--border2); border-radius:10px; padding:4px;}
+.mode-switch button{flex:1; border:none; border-radius:7px; padding:8px 4px; font-family:var(--sans); font-weight:700; font-size:.7rem; letter-spacing:.05em; cursor:pointer; background:transparent; color:var(--muted); text-transform:uppercase; transition:.15s;}
+.mode-switch button:focus-visible{outline:3px solid rgba(38,207,133,.4); outline-offset:1px;}
+.mode-switch button.sel{background:var(--ac); color:#04130c;}
+.mode-switch button.sel.ev{background:var(--warn); color:#231a00;}
+.eval-mission{font-size:.77rem; color:var(--text); background:rgba(255,197,61,.06); border:1px solid rgba(255,197,61,.35); border-radius:9px; padding:10px 12px; line-height:1.5;}
+.eval-mission b{color:var(--warn);}
+.eval-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:7px;}
+.eval-stat{background:#06090d; border:1px solid var(--border); border-radius:9px; padding:8px 4px; text-align:center;}
+.eval-stat .v{font-family:var(--mono); font-weight:700; font-size:1.05rem; color:var(--text);}
+.eval-stat .k{font-size:.55rem; color:var(--muted2); text-transform:uppercase; letter-spacing:.09em; margin-top:2px;}
+#eval-result{display:none; border-radius:11px; padding:14px; text-align:center; border:1px solid var(--border);}
+#eval-result.pass{background:rgba(38,207,133,.08); border-color:rgba(38,207,133,.5);}
+#eval-result.fail{background:rgba(255,77,77,.08); border-color:rgba(255,77,77,.5);}
+#eval-result .grade{font-family:var(--disp); font-weight:800; font-size:1.15rem; letter-spacing:.05em;}
+#eval-result.pass .grade{color:#4be0a4;} #eval-result.fail .grade{color:#ff7a6b;}
+#eval-result .score{font-family:var(--mono); font-size:1.7rem; font-weight:700; color:var(--text); margin:4px 0;}
+#eval-result .det{font-size:.71rem; color:var(--muted); line-height:1.55;}
 
-        button.btn{
-            width:100%; padding:13px; border:none; border-radius:10px; cursor:pointer;
-            font-weight:700; font-size:.92rem; letter-spacing:.02em; transition:filter .2s, transform .05s;
-        }
-        button.btn:active{transform:translateY(1px);}
-        button.btn.primary{background:var(--ac); color:#04130f;}
-        button.btn.primary:hover{filter:brightness(1.08);}
-        button.btn:focus-visible{outline:3px solid rgba(0,255,204,.4); outline-offset:2px;}
+.help{font-size:.73rem; color:var(--muted); line-height:1.55;}
+.help b{color:var(--text);}
 
-        .help{font-size:.74rem; color:var(--muted); line-height:1.55;}
-        .help b{color:var(--text);}
+/* ---------- Diagrama ---------- */
+.diagram-card{
+    background:linear-gradient(180deg,#0b1017,#090d13);
+    border:1px solid var(--border); border-radius:16px; padding:10px;
+    box-shadow:0 16px 50px rgba(0,0,0,.55);
+}
+svg.diagram{width:100%; height:auto; display:block; border-radius:10px;}
 
-        /* ---------- Overlay de error ---------- */
-        #error-screen{
-            display:none; position:fixed; inset:0; z-index:5000;
-            background:rgba(40,4,4,.82); backdrop-filter:blur(8px);
-            justify-content:center; align-items:center; padding:20px;
-        }
-        .error-card{
-            background:#0c0d0f; color:#ff5b5b; padding:40px; border:2px solid #ff3b3b;
-            border-radius:18px; text-align:center; max-width:560px;
-            box-shadow:0 0 60px rgba(255,40,40,.35);
-        }
-        .error-card h2{margin:0; color:#ff5b5b; font-size:1.35rem; letter-spacing:.04em;}
-        .error-card .msg{font-size:1.05rem; color:#fff; margin:18px 0; line-height:1.5;}
-        .error-card .sub{color:#9aa3ac; font-size:.85rem; margin-bottom:8px;}
-    </style>
+.wire{fill:none; stroke:var(--off); stroke-width:4.5; transition:stroke .3s; stroke-linecap:round; stroke-linejoin:round;}
+.wire.active{stroke:var(--ac); filter:drop-shadow(0 0 6px rgba(38,207,133,.7));}
+.wire.battery{stroke:var(--bat); filter:drop-shadow(0 0 6px rgba(245,166,35,.7));}
+.wire.resp{stroke:var(--byp); filter:drop-shadow(0 0 6px rgba(63,169,245,.7));}
+.wire.short{stroke:#ff2d2d !important; stroke-width:11 !important; filter:drop-shadow(0 0 22px #ff2d2d) !important; stroke-dasharray:none !important; animation:none !important;}
+.wire.active, .wire.battery, .wire.resp{stroke-dasharray:15 11; animation:flow 1s linear infinite;}
+@keyframes flow{to{stroke-dashoffset:-26;}}
+@media (prefers-reduced-motion:reduce){.wire{animation:none !important; stroke-dasharray:none !important;}}
+.node{fill:#93a1b3; stroke:#0b1017; stroke-width:1.5;}
+
+.comp-rect{fill:#161c25; stroke:#3a4452; stroke-width:2; transition:.35s;}
+.comp-rect.on-ac{fill:#062b1d; stroke:var(--ac); filter:drop-shadow(0 0 9px rgba(38,207,133,.35));}
+.comp-rect.on-dc{fill:#2a1c04; stroke:var(--bat); filter:drop-shadow(0 0 9px rgba(245,166,35,.35));}
+
+.zone{fill:none; stroke:#39424f; stroke-dasharray:7,7; stroke-width:1.6;}
+.zone-fill{fill:rgba(255,255,255,.012);}
+.zone-label{font-size:12px; font-weight:700; letter-spacing:.08em; fill:#6b7787; text-transform:uppercase;}
+.bus-label{font-size:11px; font-weight:700; letter-spacing:.06em; fill:#5f6b7a;}
+.txt-label{font-size:13px; fill:#fff; font-weight:700; pointer-events:none;}
+.txt-breaker{font-size:14px; fill:var(--ac); font-weight:700; pointer-events:none;}
+.txt-src{font-size:13px; font-weight:700; pointer-events:none;}
+
+.switch-group{cursor:pointer;}
+.switch-group:hover .switch-blade{filter:drop-shadow(0 0 7px currentColor);}
+.switch-group .hit{fill:transparent;}
+.switch-blade{stroke-width:7; transition:transform .2s ease, stroke .3s; stroke-linecap:round;}
+
+.guide-ring{
+    fill:none; stroke:var(--ac); stroke-width:3; stroke-dasharray:8,8;
+    animation:spin-dash 2.2s linear infinite, pulse 1.4s ease-in-out infinite; pointer-events:none;
+}
+@keyframes spin-dash{to{stroke-dashoffset:-64;}}
+
+/* ---------- Registro de eventos ---------- */
+.events-card{margin-top:18px;}
+#event-list{
+    max-height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;
+    font-family:var(--mono); font-size:.72rem;
+}
+.ev{display:flex; gap:10px; padding:5px 9px; border-radius:6px; background:#0a0e13; border:1px solid transparent; line-height:1.4;}
+.ev .t{color:var(--muted2); flex-shrink:0;}
+.ev.op .m{color:var(--text);}
+.ev.info .m{color:var(--byp);}
+.ev.ok .m{color:var(--ac);}
+.ev.warn .m{color:var(--warn);}
+.ev.crit .m{color:#ff7a6b; font-weight:700;}
+#event-list:empty::before{content:"Sin eventos registrados."; color:var(--muted2); font-family:var(--sans); font-size:.76rem; padding:4px 2px;}
+
+/* ---------- Leyenda ---------- */
+.legend{display:flex; flex-direction:column; gap:9px;}
+.leg-row{display:flex; align-items:center; gap:11px; font-size:.76rem; color:var(--text);}
+.leg-line{width:26px; height:4px; border-radius:3px; flex-shrink:0;}
+.leg-line.ac{background:var(--ac);} .leg-line.bat{background:var(--bat);}
+.leg-line.byp{background:var(--byp);} .leg-line.off{background:var(--off);}
+.leg-line.short{background:#ff2d2d;}
+.leg-sw{display:inline-flex; gap:4px; align-items:center; width:26px; justify-content:center; flex-shrink:0;}
+.leg-blade{width:3px; height:16px; border-radius:2px; display:inline-block;}
+.leg-blade.closed{background:#0f0;} .leg-blade.open{background:#f00; transform:rotate(38deg);}
+
+/* ---------- Ficha técnica ---------- */
+.spec{display:grid; grid-template-columns:1fr auto; gap:5px 12px; font-size:.73rem;}
+.spec dt{color:var(--muted2); margin:0;}
+.spec dd{color:var(--text); font-weight:600; margin:0; text-align:right; font-family:var(--mono); font-size:.7rem;}
+
+/* ---------- Overlay de error ---------- */
+#error-screen{
+    display:none; position:fixed; inset:0; z-index:5000;
+    background:rgba(40,4,4,.82); backdrop-filter:blur(8px);
+    justify-content:center; align-items:center; padding:20px;
+}
+.error-card{
+    background:#0c0d0f; color:#ff5b5b; padding:38px; border:2px solid #ff3b3b;
+    border-radius:18px; text-align:center; max-width:580px;
+    box-shadow:0 0 60px rgba(255,40,40,.35);
+}
+.error-card h2{margin:0; color:#ff5b5b; font-family:var(--disp); font-size:1.35rem; letter-spacing:.04em;}
+.error-card .msg{font-size:1.02rem; color:#fff; margin:18px 0; line-height:1.5;}
+.error-card .sub{color:#9aa3ac; font-size:.84rem; margin-bottom:8px;}
+
+footer{max-width:1680px; margin:26px auto 0; text-align:center; font-size:.7rem; color:var(--muted2); letter-spacing:.03em; line-height:1.6;}
+footer b{color:var(--muted);}
+</style>
 </head>
 <body>
 
-    <div id="error-screen">
-        <div class="error-card">
-            <h2>⛔ Bloqueo de seguridad</h2>
-            <p class="msg" id="error-text"></p>
-            <p class="sub">La maniobra fue bloqueada por riesgo de cortocircuito o cruce de fuentes.</p>
-            <button class="btn primary" style="margin-top:14px; max-width:280px;" onclick="rearmarSistema()">Limpiar falla y rearmar</button>
-        </div>
+<div id="error-screen">
+    <div class="error-card">
+        <h2>⛔ Bloqueo de seguridad — enclavamiento</h2>
+        <p class="msg" id="error-text"></p>
+        <p class="sub">La maniobra fue bloqueada por riesgo de cortocircuito o cruce de fuentes. En el equipo real, este enclavamiento evita daño al inversor y a la carga crítica.</p>
+        <button class="btn primary" style="margin-top:14px; max-width:280px;" onclick="rearmarSistema()">Limpiar falla y rearmar</button>
     </div>
+</div>
 
-    <header>
-        <div class="title-wrap">
-            <h1>Simulador de <b>UPS</b> · Data Center San Martín</h1>
-            <p>Diagrama unilineal interactivo — maniobras, respaldo y autonomía de baterías</p>
-        </div>
-        <span class="badge"><span class="dot"></span>DCSM · Sistema de energía crítica</span>
-    </header>
+<div class="wrap">
+<header>
+    <div class="title-wrap">
+        <h1>Simulador de Maniobras <b>UPS</b> · Data Center San Martín</h1>
+        <p>Diagrama unilineal interactivo — transferencias, bypass, respaldo por batería y autonomía · Entrenamiento operacional</p>
+    </div>
+    <div class="plate">
+        <div class="brand">VERTIV™ LIEBERT® APM<small>Doble conversión on-line · Modular</small></div>
+        <div class="kva">300 kVA<small>Capacidad de marco</small></div>
+    </div>
+</header>
 
-    <div id="status-bar"></div>
+<div id="mode-banner" class="m-ac">
+    <div class="mode-name-wrap">
+        <div class="eyebrow">Modo de operación</div>
+        <div id="mode-name"><span class="lamp"></span><span id="mode-label">—</span></div>
+    </div>
+    <div id="mode-desc">—</div>
+    <div class="mode-stat" id="stat-aut">
+        <div class="v" id="banner-aut">00h 00m</div>
+        <div class="k" id="banner-aut-cap">Autonomía estimada</div>
+    </div>
+    <div class="mode-stat">
+        <div class="v" id="banner-load">0%</div>
+        <div class="k">Carga vs. 300 kVA</div>
+        <div class="loadbar"><i id="loadbar-fill"></i></div>
+    </div>
+</div>
 
-    <div class="main-layout">
+<div id="status-bar"></div>
 
+<div class="main-layout">
+
+    <div>
         <aside class="panel">
-            <div class="panel-h"><span class="tick"></span>Carga del data center</div>
-            <div class="input-box">
-                <label for="in-kw">Potencia de carga (kW)</label>
-                <input type="number" id="in-kw" value="43.97" min="1" step="0.5" oninput="update()">
+            <div class="panel-h"><span class="tick"></span><span id="proc-panel-title">Procedimientos guiados</span></div>
+            <div class="mode-switch">
+                <button id="ms-guiado" class="sel" onclick="setTrainMode(false)">🎓 Guiado</button>
+                <button id="ms-eval" onclick="setTrainMode(true)">📝 Evaluación</button>
             </div>
-            <div class="readout amp" style="margin-bottom: 8px;">
-                <span id="out-amps" class="val">0 A</span>
-                <div class="cap">Corriente DC requerida</div>
+            <div id="proc-menu" style="display:flex; flex-direction:column; gap:8px;">
+                <button class="proc-btn" onclick="startProc(4)"><span class="n">P-05</span>Aislamiento total de la UPS (carga siempre energizada)</button>
             </div>
-
-            <div class="panel-h bat"><span class="tick"></span>Cálculo de autonomía</div>
-            <div class="input-box">
-                <label for="in-bancos">Bancos en paralelo (CBB)</label>
-                <input type="number" id="in-bancos" value="1" min="1" oninput="update()">
+            <div id="proc-active">
+                <div id="proc-title"></div>
+                <div id="eval-box" style="display:none; flex-direction:column; gap:9px;">
+                    <div class="eval-mission" id="eval-mission"></div>
+                    <div class="eval-stats">
+                        <div class="eval-stat"><div class="v" id="ev-prog">0/0</div><div class="k">Pasos</div></div>
+                        <div class="eval-stat"><div class="v" id="ev-err">0</div><div class="k">Errores</div></div>
+                        <div class="eval-stat"><div class="v" id="ev-time">00:00</div><div class="k">Tiempo</div></div>
+                    </div>
+                    <div id="eval-result">
+                        <div class="grade" id="ev-grade"></div>
+                        <div class="score" id="ev-score"></div>
+                        <div class="det" id="ev-det"></div>
+                    </div>
+                    <button class="btn primary" id="btn-retry" style="display:none; font-size:.8rem; padding:10px;" onclick="retryEval()">↻ Reintentar evaluación</button>
+                </div>
+                <div id="proc-steps" style="display:flex; flex-direction:column; gap:7px;"></div>
+                <div id="proc-done"></div>
+                <button class="btn primary" id="btn-auto" style="font-size:.8rem; padding:10px;" onclick="autoRun()">▶ Ejecutar demo automática</button>
+                <button class="btn ghost" onclick="cancelProc(true)">✕ Salir del procedimiento</button>
             </div>
-            <div class="input-box">
-                <label for="in-bats">Baterías por banco (12 V)</label>
-                <input type="number" id="in-bats" value="32" min="1" oninput="update()">
-            </div>
-            <div class="note">
-                <b>Parámetros Base</b><br>
-                <span class="k">Capacidad:</span> 170 Ah @ C10<br>
-                <span class="k">Corte:</span> 10.5 V por celda
-            </div>
-            <div class="readout aut">
-                <span id="out-autonomia" class="val">00h 00m</span>
-                <div class="cap">Tiempo de respaldo (Tresp)</div>
+            <div class="help" id="proc-hint">
+                <b>Modo libre:</b> haz clic en los interruptores (G, MT1–MT8, Q.RESP, BYP MTTO, QB) e <b>INV ON/OFF</b> para operar. Inicia el procedimiento P-05 para practicar la secuencia correcta con guía paso a paso.
             </div>
         </aside>
 
-        <div class="diagram-card">
-        <svg class="diagram" viewBox="0 0 1080 1090" xmlns="http://www.w3.org/2000/svg">
-
-            <rect class="zone-fill" x="30" y="58"  width="1010" height="362" rx="10"/>
-            <rect class="zone"      x="30" y="58"  width="1010" height="362" rx="10"/>
-            <text x="540" y="50" text-anchor="middle" class="zone-label">Tablero TCU · Distribución y bypass</text>
-
-            <rect class="zone-fill" x="140" y="440" width="580" height="350" rx="10"/>
-            <rect class="zone"      x="140" y="440" width="580" height="350" rx="10"/>
-            <text x="430" y="810" text-anchor="middle" class="zone-label" fill="#00ffcc" opacity="0.75">Sistema UPS principal</text>
-
-            <rect class="zone-fill" x="560" y="876" width="410" height="184" rx="10"/>
-            <rect class="zone"      x="560" y="876" width="410" height="184" rx="10"/>
-            <text x="765" y="870" text-anchor="middle" class="zone-label">Distribución a carga crítica</text>
-
-            <text x="440" y="44" text-anchor="middle" class="txt-src" fill="#ff5b5b">RED ELÉCTRICA G</text>
-            <path id="w-red-entry" class="wire" d="M 440 56 L 440 74"/>
-            <g class="switch-group" transform="translate(440,92)" onclick="toggle('G')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-G" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="22" y="5" class="txt-breaker">G</text>
-            </g>
-            <path id="w-g-to-bus" class="wire" d="M 440 110 L 440 160"/>
-
-            <path id="w-main-bus" class="wire" d="M 300 160 L 960 160"/>
-            <text x="650" y="151" class="bus-label">BARRA PRINCIPAL</text>
-
-            <path id="w-in-mt1" class="wire" d="M 300 160 L 300 186"/>
-            <path id="w-in-mt2" class="wire" d="M 440 160 L 440 186"/>
-            <path id="w-in-mt5" class="wire" d="M 960 160 L 960 186"/>
-
-            <g class="switch-group" transform="translate(300,206)" onclick="toggle('MT1')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT1" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT1</text>
-            </g>
-            <g class="switch-group" transform="translate(440,206)" onclick="toggle('MT2')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT2" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
-                <text x="22" y="5" class="txt-breaker">MT2</text>
-            </g>
-            <g class="switch-group" transform="translate(960,206)" onclick="toggle('MT5')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT5" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
-                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT5</text>
-            </g>
-
-            <path id="w-mt1-out" class="wire" d="M 300 226 L 300 446"/>
-            <path id="w-mt2-out" class="wire" d="M 440 226 L 440 340"/>
-            <path id="w-mt5-out" class="wire" d="M 960 226 L 960 900"/>
-
-            <rect class="comp-rect" x="50" y="66" width="120" height="110" rx="8" style="stroke:#00aaff;"/>
-            <text x="110" y="86" text-anchor="middle" class="txt-label" style="fill:#00aaff; font-size:12px;">UPS RESPALDO</text>
-            <rect id="box-RESP-INV" class="comp-rect" x="70" y="96" width="80" height="44" rx="4"/>
-            <text x="110" y="122" text-anchor="middle" class="txt-label" style="font-size:11px;">INVERSOR</text>
-            <g class="switch-group" transform="translate(110,196)" onclick="toggle('INV_RESP_SW')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-INV_RESP_SW" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="22" y="5" class="txt-breaker" style="font-size:11px; fill:#00aaff;">Q.RESP</text>
-            </g>
-            <path id="w-resp-out" class="wire" d="M 110 206 L 110 246"/>
-            <g class="switch-group" transform="translate(110,266)" onclick="toggle('MT4')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT4" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="22" y="5" class="txt-breaker">MT4</text>
-            </g>
-            <path id="w-mt4-out" class="wire" d="M 110 286 L 110 340"/>
-
-            <path id="w-byp-bus" class="wire" d="M 110 340 L 288 340 C 292 322, 308 322, 312 340 L 760 340"/>
-            <text x="150" y="332" class="bus-label">BARRA DE BYPASS</text>
-
-            <path id="w-in-mt3" class="wire" d="M 560 340 L 560 366"/>
-            <path id="w-in-mt6" class="wire" d="M 760 340 L 760 366"/>
-
-            <g class="switch-group" transform="translate(560,386)" onclick="toggle('MT3')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT3" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="22" y="5" class="txt-breaker">MT3</text>
-            </g>
-            <g class="switch-group" transform="translate(760,386)" onclick="toggle('MT6')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT6" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
-                <text x="22" y="5" class="txt-breaker">MT6</text>
-            </g>
-
-            <path id="w-mt3-out" class="wire" d="M 560 406 L 560 606"/>
-            <path id="w-mt6-out" class="wire" d="M 760 406 L 760 900"/>
-
-            <rect id="box-RECT" class="comp-rect" x="270" y="446" width="60" height="60" rx="5"/>
-            <text x="300" y="481" text-anchor="middle" class="txt-label">RECT</text>
-
-            <path id="w-dc-link" class="wire" d="M 300 506 L 300 566"/>
-
-            <rect id="box-BAT" class="comp-rect" x="170" y="538" width="60" height="56" rx="5"/>
-            <text x="200" y="571" text-anchor="middle" class="txt-label" style="fill:#ff9900;">BAT</text>
-            <path id="w-bat-link" class="wire" d="M 230 566 L 300 566"/>
-
-            <path id="w-inv-in" class="wire" d="M 300 566 L 300 606"/>
-            <rect id="box-INV" class="comp-rect" x="270" y="606" width="60" height="60" rx="5"/>
-            <text x="300" y="641" text-anchor="middle" class="txt-label">INV</text>
-
-            <path id="w-inv-out-pre" class="wire" d="M 300 666 L 300 690"/>
-            <g class="switch-group" transform="translate(300,710)" onclick="toggle('INV_SW')">
-                <rect id="btn-INV_SW" x="-35" y="-13" width="70" height="26" rx="5" fill="#00ffcc" stroke="#0a0a0a"/>
-                <text id="txt-INV_SW" x="0" y="4" text-anchor="middle" fill="#000" font-weight="700" font-size="11">INV ON</text>
-            </g>
-            <path id="w-inv-out-post" class="wire" d="M 300 723 L 300 760"/>
-
-            <rect id="box-SSW" class="comp-rect" x="530" y="606" width="60" height="60" rx="5"/>
-            <text x="560" y="641" text-anchor="middle" class="txt-label">SSW</text>
-            <path id="w-ssw-out" class="wire" d="M 560 666 L 560 760"/>
-
-            <path id="w-ups-byp-split" class="wire" d="M 560 540 L 660 540 L 660 581"/>
-            <g class="switch-group" transform="translate(660,600)" onclick="toggle('BYP_MTTO')">
-                <rect class="hit" x="-22" y="-22" width="44" height="46"/>
-                <line id="sw-BYP_MTTO" class="switch-blade" x1="0" y1="-15" x2="0" y2="15" stroke="#f00" transform="rotate(45,0,-15)"/>
-                <text x="22" y="4" style="font-size:11px; font-weight:700; fill:#ff5b5b;">BYP MTTO</text>
-            </g>
-            <path id="w-byp-mtto-out" class="wire" d="M 660 615 L 660 760"/>
-
-            <path id="w-ups-out-horiz" class="wire" d="M 300 760 L 660 760"/>
-            <path id="w-ups-out-vert" class="wire" d="M 580 760 L 580 800"/>
-            <text x="305" y="752" class="bus-label">BARRA DE SALIDA UPS</text>
-            <g class="switch-group" transform="translate(580,820)" onclick="toggle('MT7')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT7" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT7</text>
-            </g>
-            <path id="w-mt7-out" class="wire" d="M 580 840 L 580 900"/>
-
-            <path id="w-load-bus" class="wire" d="M 580 900 L 960 900"/>
-            <text x="610" y="892" class="bus-label">BARRA DE CARGA</text>
-            <path id="w-in-mt8" class="wire" d="M 800 900 L 800 930"/>
-            <g class="switch-group" transform="translate(800,950)" onclick="toggle('MT8')">
-                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
-                <line id="sw-MT8" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
-                <text x="22" y="5" class="txt-breaker">MT8</text>
-            </g>
-            <path id="w-final" class="wire" d="M 800 970 L 800 1000"/>
-
-            <rect id="load-box" x="750" y="1000" width="100" height="38" rx="5" fill="#004422" stroke="#3a4452" stroke-width="2"/>
-            <text x="800" y="1023" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">CARGA CRÍTICA</text>
-        </svg>
-        </div>
-
         <aside class="panel">
-            <div class="panel-h calc"><span class="tick"></span>Memoria de Cálculo</div>
-            
-            <div class="calc-step">
-                <strong>1. Cap. Real Fin de Vida (C_EOL)</strong><br>
-                Depreciación por envejecimiento (95%).
-                <span class="formula">Fórmula: C_EOL = Ah_nom × Factor_env</span>
-                <span class="formula">Cálculo: 170 Ah × 0.95 = <span id="calc-ceol" class="real-val">--</span></span>
-            </div>
-            
-            <div class="calc-step">
-                <strong>2. Corriente Demandada Total</strong><br>
-                Corte en 10.5V/bat, Eficiencia η = 0.95.
-                <span class="formula">Fórmula: I_total = (kW × 1000) / (η × V_DC)</span>
-                <span class="formula">Cálculo: <span id="calc-idc-eq" class="real-val">--</span> = <span id="calc-idc" class="real-val">--</span></span>
-                <span class="formula">I_banco = I_total / Bancos = <span id="calc-ibanco" class="real-val">--</span></span>
-            </div>
-            
-            <div class="calc-step" style="border-color: var(--bat); background: rgba(255,153,0,0.03);">
-                <strong>3. Autonomía Final (Peukert)</strong><br>
-                Tiempo calculado según factor de descarga (k=1.38).
-                <span class="formula">Fórmula: T = 8h × [C_EOL / (I_banco × 8h)]^1.38</span>
-                <span class="formula" style="color: var(--bat); font-size: 0.85rem; font-weight: bold; margin-top: 4px;">
-                    Resultado: T_resp = <span id="calc-time" style="font-size: 1rem;">--</span>
-                </span>
-            </div>
-
-            <div class="panel-h" style="margin-top:14px;"><span class="tick"></span>Leyenda</div>
+            <div class="panel-h"><span class="tick" style="background:var(--muted2);"></span>Leyenda</div>
             <div class="legend">
                 <div class="leg-row"><span class="leg-line ac"></span> Energizado (red / AC)</div>
                 <div class="leg-row"><span class="leg-line bat"></span> Respaldo en batería (DC)</div>
@@ -411,210 +400,931 @@
                     Interruptor cerrado / abierto
                 </div>
             </div>
-
             <button class="btn primary" onclick="rearmarSistema()">↻ Restablecer condición inicial</button>
-
-            <div class="help">
-                <b>Cómo usar:</b> haz clic en los interruptores (G, MT1–MT8, Q.RESP, BYP MTTO) para abrir o cerrar, y en <b>INV ON/OFF</b> para apagar el inversor.
-            </div>
         </aside>
     </div>
 
-    <script>
-        let state = {
-            G: true, MT1: true, MT2: false, MT4: true, MT5: false,
-            MT3: true, MT6: false, MT7: true, MT8: true, 
-            INV_SW: true, INV_RESP_SW: true, BYP_MTTO: false
-        };
+    <div>
+        <div class="diagram-card">
+        <svg class="diagram" viewBox="0 0 1080 1090" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama unilineal del sistema UPS">
+            <defs><pattern id="eng-grid" width="27" height="27" patternUnits="userSpaceOnUse"><circle cx="1.1" cy="1.1" r="1.1" fill="#1b2431"/></pattern></defs>
+            <rect x="0" y="0" width="1080" height="1090" fill="url(#eng-grid)" opacity="0.55"/>
 
-        function toggle(id) { state[id] = !state[id]; update(); }
+            <rect class="zone-fill" x="30" y="58"  width="1010" height="362" rx="10"/>
+            <rect class="zone"      x="30" y="58"  width="1010" height="362" rx="10"/>
+            <text x="540" y="50" text-anchor="middle" class="zone-label">Tablero TCU · Distribución y bypass</text>
 
-        function rearmarSistema() {
-            state = { 
-                G: true, MT1: true, MT2: false, MT4: true, MT5: false, 
-                MT3: true, MT6: false, MT7: true, MT8: true, 
-                INV_SW: true, INV_RESP_SW: true, BYP_MTTO: false 
-            };
-            document.querySelectorAll('.wire').forEach(w => w.classList.remove('short', 'active', 'battery', 'resp'));
-            document.getElementById('error-screen').style.display = 'none';
-            update();
+            <rect class="zone-fill" x="140" y="440" width="580" height="350" rx="10"/>
+            <rect class="zone"      x="140" y="440" width="580" height="350" rx="10"/>
+            <text x="430" y="810" text-anchor="middle" class="zone-label" fill="#26cf85" opacity="0.8">Sistema UPS principal · Liebert APM 300 kVA</text>
+
+            <rect class="zone-fill" x="560" y="876" width="410" height="184" rx="10"/>
+            <rect class="zone"      x="560" y="876" width="410" height="184" rx="10"/>
+            <text x="765" y="870" text-anchor="middle" class="zone-label">Distribución a carga crítica</text>
+
+            <text x="440" y="44" text-anchor="middle" class="txt-src" fill="#ff5b5b">RED ELÉCTRICA G</text>
+            <path id="w-red-entry" class="wire" d="M 440 56 L 440 74"/>
+            <g class="switch-group" transform="translate(440,92)" onclick="toggle('G')">
+                <title>G — Interruptor general de red. Ábrelo para simular una falla de suministro.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-G" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="22" y="5" class="txt-breaker">G</text>
+            </g>
+            <path id="w-g-to-bus" class="wire" d="M 440 110 L 440 160"/>
+
+            <path id="w-main-bus" class="wire" d="M 300 160 L 960 160"/>
+            <text x="650" y="151" class="bus-label">BARRA PRINCIPAL · 380/400 V · 3Ø + N</text>
+
+            <path id="w-in-mt1" class="wire" d="M 300 160 L 300 186"/>
+            <path id="w-in-mt2" class="wire" d="M 440 160 L 440 186"/>
+            <path id="w-in-mt5" class="wire" d="M 960 160 L 960 186"/>
+
+            <g class="switch-group" transform="translate(300,206)" onclick="toggle('MT1')">
+                <title>MT1 — Alimentación del rectificador de la UPS principal.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT1" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT1</text>
+            </g>
+            <g class="switch-group" transform="translate(440,206)" onclick="toggle('MT2')">
+                <title>MT2 — Alimentación de la barra de bypass desde red G. Nunca cerrar con MT4 cerrado.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT2" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
+                <text x="22" y="5" class="txt-breaker">MT2</text>
+            </g>
+            <g class="switch-group" transform="translate(960,206)" onclick="toggle('MT5')">
+                <title>MT5 — Alimentación directa de la carga desde red G (sin UPS). Enclavado contra inversores operando.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT5" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
+                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT5</text>
+            </g>
+
+            <path id="w-mt1-out" class="wire" d="M 300 226 L 300 446"/>
+            <path id="w-mt2-out" class="wire" d="M 440 226 L 440 340"/>
+            <path id="w-mt5-out" class="wire" d="M 960 226 L 960 900"/>
+
+            <rect class="comp-rect" x="50" y="66" width="120" height="110" rx="8" style="stroke:#3fa9f5;"/>
+            <text x="110" y="86" text-anchor="middle" class="txt-label" style="fill:#3fa9f5; font-size:12px;">UPS RESPALDO</text>
+            <rect id="box-RESP-INV" class="comp-rect" x="70" y="96" width="80" height="44" rx="4"/>
+            <text x="110" y="122" text-anchor="middle" class="txt-label" style="font-size:11px;">INVERSOR</text>
+            <g class="switch-group" transform="translate(110,196)" onclick="toggle('INV_RESP_SW')">
+                <title>Q.RESP — Interruptor de salida de la UPS de respaldo.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-INV_RESP_SW" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="22" y="5" class="txt-breaker" style="font-size:11px; fill:#3fa9f5;">Q.RESP</text>
+            </g>
+            <path id="w-resp-out" class="wire" d="M 110 206 L 110 246"/>
+            <g class="switch-group" transform="translate(110,266)" onclick="toggle('MT4')">
+                <title>MT4 — Conexión de la UPS de respaldo a la barra de bypass. Nunca cerrar con MT2 cerrado.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT4" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="22" y="5" class="txt-breaker">MT4</text>
+            </g>
+            <path id="w-mt4-out" class="wire" d="M 110 286 L 110 340"/>
+
+            <path id="w-byp-bus" class="wire" d="M 110 340 L 288 340 C 292 322, 308 322, 312 340 L 760 340"/>
+            <text x="150" y="332" class="bus-label">BARRA DE BYPASS · 380/400 V</text>
+            <text x="150" y="357" class="bus-label" id="byp-src" fill="#3fa9f5">FUENTE: UPS DE RESPALDO</text>
+
+            <path id="w-in-mt3" class="wire" d="M 560 340 L 560 366"/>
+            <path id="w-in-mt6" class="wire" d="M 760 340 L 760 366"/>
+
+            <g class="switch-group" transform="translate(560,386)" onclick="toggle('MT3')">
+                <title>MT3 — Entrada de bypass a la UPS. Alimenta al bypass estático (SSW) y al bypass mecánico.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT3" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="22" y="5" class="txt-breaker">MT3</text>
+            </g>
+            <g class="switch-group" transform="translate(760,386)" onclick="toggle('MT6')">
+                <title>MT6 — Bypass externo: barra de bypass directo a barra de carga. Enclavado contra inversor operando.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT6" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#f00" transform="rotate(45,0,-20)"/>
+                <text x="22" y="5" class="txt-breaker">MT6</text>
+            </g>
+
+            <path id="w-mt3-out" class="wire" d="M 560 406 L 560 606"/>
+            <path id="w-mt6-out" class="wire" d="M 760 406 L 760 900"/>
+
+            <rect id="box-RECT" class="comp-rect" x="270" y="446" width="60" height="60" rx="5">
+                <title>Rectificador — Convierte AC en DC. Alimenta al inversor y mantiene cargado el banco de baterías.</title>
+            </rect>
+            <text x="300" y="481" text-anchor="middle" class="txt-label">RECT</text>
+
+            <path id="w-dc-link" class="wire" d="M 300 506 L 300 566"/>
+            <text x="312" y="538" class="bus-label">BUS DC</text>
+
+            <rect id="box-BAT" class="comp-rect" x="170" y="538" width="60" height="56" rx="5">
+                <title>Banco de baterías VRLA — Sostiene la carga cuando falla la red. 32 × 12 V · 170 Ah por banco.</title>
+            </rect>
+            <text x="200" y="565" text-anchor="middle" class="txt-label" style="fill:#f5a623;">BAT</text>
+            <text x="200" y="582" text-anchor="middle" style="font-size:8.5px; fill:#8d99a9; font-weight:600;" pointer-events="none">32×12 V · 170 Ah</text>
+            <path id="w-bat-link" class="wire" d="M 230 566 L 249 566"/>
+            <g class="switch-group" transform="translate(262,566)" onclick="toggle('QB')">
+                <title>QB — Interruptor del banco de baterías. Ábrelo para aislar por completo el bus DC (aislamiento total de la UPS).</title>
+                <rect class="hit" x="-20" y="-22" width="40" height="44"/>
+                <line id="sw-QB" class="switch-blade" x1="-13" y1="0" x2="13" y2="0" stroke="#0f0"/>
+                <text x="0" y="20" text-anchor="middle" class="txt-breaker" style="font-size:11px; fill:#f5a623;">QB</text>
+            </g>
+            <path id="w-qb-out" class="wire" d="M 275 566 L 300 566"/>
+
+            <path id="w-inv-in" class="wire" d="M 300 566 L 300 606"/>
+            <rect id="box-INV" class="comp-rect" x="270" y="606" width="60" height="60" rx="5">
+                <title>Inversor — Convierte DC en AC limpia y regulada hacia la carga crítica.</title>
+            </rect>
+            <text x="300" y="641" text-anchor="middle" class="txt-label">INV</text>
+
+            <path id="w-inv-out-pre" class="wire" d="M 300 666 L 300 690"/>
+            <g class="switch-group" transform="translate(300,710)" onclick="toggle('INV_SW')">
+                <title>INV ON/OFF — Comando del inversor. Al apagarlo, la carga transfiere sin corte al bypass estático (SSW).</title>
+                <rect id="btn-INV_SW" x="-35" y="-13" width="70" height="26" rx="5" fill="#26cf85" stroke="#0a0a0a"/>
+                <text id="txt-INV_SW" x="0" y="4" text-anchor="middle" fill="#000" font-weight="700" font-size="11">INV ON</text>
+            </g>
+            <path id="w-inv-out-post" class="wire" d="M 300 723 L 300 760"/>
+
+            <rect id="box-SSW" class="comp-rect" x="530" y="606" width="60" height="60" rx="5">
+                <title>SSW — Bypass estático (llave estática). Transfiere la carga a la barra de bypass en milisegundos cuando el inversor sale de servicio.</title>
+            </rect>
+            <text x="560" y="641" text-anchor="middle" class="txt-label">SSW</text>
+            <path id="w-ssw-out" class="wire" d="M 560 666 L 560 760"/>
+
+            <path id="w-ups-byp-split" class="wire" d="M 560 540 L 660 540 L 660 581"/>
+            <g class="switch-group" transform="translate(660,600)" onclick="toggle('BYP_MTTO')">
+                <title>BYP MTTO — Bypass mecánico de mantenimiento. Solo cerrar con el inversor apagado (INV OFF).</title>
+                <rect class="hit" x="-22" y="-22" width="44" height="46"/>
+                <line id="sw-BYP_MTTO" class="switch-blade" x1="0" y1="-15" x2="0" y2="15" stroke="#f00" transform="rotate(45,0,-15)"/>
+                <text x="22" y="4" style="font-size:11px; font-weight:700; fill:#ff5b5b;">BYP MTTO</text>
+            </g>
+            <path id="w-byp-mtto-out" class="wire" d="M 660 615 L 660 760"/>
+
+            <path id="w-ups-out-horiz" class="wire" d="M 300 760 L 660 760"/>
+            <path id="w-ups-out-vert" class="wire" d="M 580 760 L 580 800"/>
+            <text x="305" y="752" class="bus-label">BARRA DE SALIDA UPS</text>
+            <g class="switch-group" transform="translate(580,820)" onclick="toggle('MT7')">
+                <title>MT7 — Salida de la UPS hacia la barra de carga crítica.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT7" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="-22" y="5" class="txt-breaker" text-anchor="end">MT7</text>
+            </g>
+            <path id="w-mt7-out" class="wire" d="M 580 840 L 580 900"/>
+
+            <path id="w-load-bus" class="wire" d="M 580 900 L 960 900"/>
+            <text x="610" y="892" class="bus-label">BARRA DE CARGA · 380/400 V</text>
+            <path id="w-in-mt8" class="wire" d="M 800 900 L 800 930"/>
+            <g class="switch-group" transform="translate(800,950)" onclick="toggle('MT8')">
+                <title>MT8 — Interruptor final de alimentación a la carga crítica.</title>
+                <rect class="hit" x="-22" y="-26" width="44" height="52"/>
+                <line id="sw-MT8" class="switch-blade" x1="0" y1="-20" x2="0" y2="20" stroke="#0f0"/>
+                <text x="22" y="5" class="txt-breaker">MT8</text>
+            </g>
+            <path id="w-final" class="wire" d="M 800 970 L 800 1000"/>
+
+            <rect id="load-box" x="750" y="1000" width="100" height="38" rx="5" fill="#004422" stroke="#3a4452" stroke-width="2"/>
+            <text x="800" y="1023" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">CARGA CRÍTICA</text>
+
+            <g aria-hidden="true">
+                <circle class="node" cx="440" cy="160" r="5.5"/>
+                <circle class="node" cx="440" cy="340" r="5.5"/>
+                <circle class="node" cx="560" cy="340" r="5.5"/>
+                <circle class="node" cx="560" cy="540" r="5.5"/>
+                <circle class="node" cx="300" cy="566" r="5.5"/>
+                <circle class="node" cx="560" cy="760" r="5.5"/>
+                <circle class="node" cx="580" cy="760" r="5.5"/>
+                <circle class="node" cx="760" cy="900" r="5.5"/>
+                <circle class="node" cx="800" cy="900" r="5.5"/>
+            </g>
+            <circle id="guide-ring" class="guide-ring" r="32" cx="0" cy="0" style="display:none;"/>
+        </svg>
+        </div>
+
+        <aside class="panel events-card">
+            <div class="panel-h"><span class="tick" style="background:var(--byp);"></span>Registro de eventos
+                <button class="btn ghost" style="width:auto; margin-left:auto; padding:4px 10px; font-size:.66rem;" onclick="clearEvents()">Limpiar</button>
+            </div>
+            <div id="event-list"></div>
+        </aside>
+    </div>
+
+    <div>
+        <aside class="panel">
+            <div class="panel-h"><span class="tick"></span>Carga del data center</div>
+            <div class="input-box">
+                <label for="in-kw">Potencia de carga (kW)</label>
+                <input type="number" id="in-kw" value="43.97" min="1" step="0.5" oninput="update()">
+            </div>
+            <div class="readout amp">
+                <span id="out-amps" class="val">0 A</span>
+                <div class="cap">Corriente DC requerida</div>
+            </div>
+
+            <div class="panel-h bat"><span class="tick"></span>Banco de baterías</div>
+            <div class="input-box">
+                <label for="in-bancos">Bancos en paralelo (CBB)</label>
+                <input type="number" id="in-bancos" value="1" min="1" oninput="update()">
+            </div>
+            <div class="input-box">
+                <label for="in-bats">Baterías por banco (12 V)</label>
+                <input type="number" id="in-bats" value="32" min="1" oninput="update()">
+            </div>
+            <div class="note">
+                <b>Parámetros base</b><br>
+                <span class="k">Capacidad:</span> 170 Ah @ C10 · VRLA<br>
+                <span class="k">Tensión de corte:</span> 10.5 V por batería<br>
+                <span class="k">Envejecimiento:</span> factor 0.95 (fin de vida)
+            </div>
+            <div class="readout aut">
+                <span id="out-autonomia" class="val">00h 00m</span>
+                <div class="cap" id="out-autonomia-cap">Autonomía estimada (T<sub>resp</sub>)</div>
+            </div>
+        </aside>
+
+        <aside class="panel">
+            <div class="panel-h calc"><span class="tick"></span>Memoria de cálculo</div>
+            <div class="calc-step">
+                <strong>1. Tensión del bus DC en el corte (V<sub>DC</sub>)</strong><br>
+                Tensión mínima del banco al final de la descarga.
+                <span class="formula">V_DC = N_bat × V_corte</span>
+                <span class="formula"><span id="calc-vdc-eq" class="real-val">--</span> = <span id="calc-vdc" class="real-val">--</span></span>
+            </div>
+            <div class="calc-step">
+                <strong>2. Capacidad real fin de vida (C<sub>EOL</sub>)</strong><br>
+                Depreciación por envejecimiento (95 %) · temperatura k<sub>T</sub> = 1.0.
+                <span class="formula">C_EOL = Ah_nom × F_env × k_T</span>
+                <span class="formula">170 Ah × 0.95 × 1.0 = <span id="calc-ceol" class="real-val">--</span></span>
+            </div>
+            <div class="calc-step">
+                <strong>3. Corriente demandada</strong><br>
+                Eficiencia del inversor η = 0.95.
+                <span class="formula">I_total = (P × 1000) / (η × V_DC)</span>
+                <span class="formula"><span id="calc-idc-eq" class="real-val">--</span> = <span id="calc-idc" class="real-val">--</span></span>
+                <span class="formula">I_banco = I_total / N_bancos = <span id="calc-ibanco" class="real-val">--</span></span>
+            </div>
+            <div class="calc-step" style="border-color:var(--bat); background:rgba(245,166,35,.03);">
+                <strong>4. Autonomía final (Peukert)</strong><br>
+                Referencia C<sub>10</sub> reescalada a H = 8 h · exponente k = 1.38.
+                <span class="formula">T = H × [C_EOL / (I_banco × H)]^k</span>
+                <span class="formula">T = <span id="calc-t-eq" class="real-val">--</span></span>
+                <span class="formula">T = <span id="calc-thoras" class="real-val">--</span></span>
+                <span class="formula" style="color:var(--bat); font-size:.84rem; font-weight:bold; margin-top:4px;">
+                    T_resp = <span id="calc-time" style="font-size:1rem;">--</span>
+                </span>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<footer>
+    <b>DCSM · Sistema de energía crítica</b> — Herramienta instructiva para gerencia y personal técnico.<br>
+    Este simulador no reemplaza los procedimientos operativos oficiales ni las medidas de bloqueo y etiquetado (LOTO) del sitio.
+</footer>
+</div>
+
+<script>
+let state = {
+    G: true, MT1: true, MT2: false, MT4: true, MT5: false,
+    MT3: true, MT6: false, MT7: true, MT8: true,
+    INV_SW: true, INV_RESP_SW: true, BYP_MTTO: false, QB: true
+};
+
+const SW_LABEL = {
+    G:'G (red)', MT1:'MT1', MT2:'MT2', MT3:'MT3', MT4:'MT4', MT5:'MT5',
+    MT6:'MT6', MT7:'MT7', MT8:'MT8', INV_SW:'Inversor', INV_RESP_SW:'Q.RESP', BYP_MTTO:'BYP MTTO', QB:'QB (banco de baterías)'
+};
+const SW_POS = {
+    G:[440,92], MT1:[300,206], MT2:[440,206], MT5:[960,206],
+    INV_RESP_SW:[110,196], MT4:[110,266], MT3:[560,386], MT6:[760,386],
+    INV_SW:[300,710], BYP_MTTO:[660,600], MT7:[580,820], MT8:[800,950], QB:[262,566]
+};
+
+/* ================== REGISTRO DE EVENTOS ================== */
+function ts(){ const d=new Date(); return d.toTimeString().slice(0,8); }
+function logEvent(msg, kind){
+    const list = document.getElementById('event-list');
+    const row = document.createElement('div');
+    row.className = 'ev ' + (kind||'op');
+    row.innerHTML = `<span class="t">${ts()}</span><span class="m"></span>`;
+    row.querySelector('.m').textContent = msg;
+    list.prepend(row);
+    while(list.children.length > 120) list.removeChild(list.lastChild);
+}
+function clearEvents(){ document.getElementById('event-list').innerHTML=''; }
+
+/* ================== PROCEDIMIENTOS GUIADOS ================== */
+const NORMAL = { G:true, MT1:true, MT2:false, MT4:true, MT5:false, MT3:true, MT6:false, MT7:true, MT8:true, INV_SW:true, INV_RESP_SW:true, BYP_MTTO:false, QB:true };
+
+const PROCS = [
+    {
+        code:'P-01', title:'Transferencia a bypass de mantenimiento',
+        setup: {...NORMAL},
+        steps: [
+            {sw:'INV_SW', to:false, label:'Apagar el inversor (INV OFF)',
+             detail:'La carga transfiere sin corte al bypass estático (SSW). Verifique que MT3 esté cerrado y la barra de bypass energizada antes de maniobrar.'},
+            {sw:'BYP_MTTO', to:true, label:'Cerrar BYP MTTO',
+             detail:'El bypass mecánico queda en paralelo con el SSW. Nunca cerrar BYP MTTO con el inversor operando: cruce de fases.'},
+            {sw:'MT1', to:false, label:'Abrir MT1',
+             detail:'Se aísla el rectificador. La UPS queda disponible para intervención segura (aplicar LOTO en el equipo real).'}
+        ],
+        done:'✔ Carga alimentada por bypass de mantenimiento (fuente: UPS de respaldo, que aporta su propio respaldo de baterías). La UPS principal puede intervenirse.'
+    },
+    {
+        code:'P-02', title:'Retorno a operación normal',
+        setup: {...NORMAL, INV_SW:false, BYP_MTTO:true, MT1:false},
+        steps: [
+            {sw:'MT1', to:true, label:'Cerrar MT1',
+             detail:'Se energiza el rectificador: repone el bus DC y comienza la recarga del banco de baterías.'},
+            {sw:'BYP_MTTO', to:false, label:'Abrir BYP MTTO',
+             detail:'La carga queda alimentada únicamente por el bypass estático (SSW). El camino mecánico se libera.'},
+            {sw:'INV_SW', to:true, label:'Encender el inversor (INV ON)',
+             detail:'Transferencia sincronizada de SSW a inversor. El sistema retorna a doble conversión con carga protegida.'}
+        ],
+        done:'✔ Sistema en doble conversión. Carga crítica protegida y baterías en flotación.'
+    },
+    {
+        code:'P-03', title:'Falla de red — respaldo por batería',
+        setup: {...NORMAL},
+        steps: [
+            {sw:'G', to:false, label:'Abrir G (simular falla de red)',
+             detail:'El rectificador pierde su entrada. El inversor toma energía del banco de baterías sin interrupción para la carga. Observe la autonomía restante descontándose.'},
+            {sw:'G', to:true, label:'Cerrar G (retorno de red)',
+             detail:'El rectificador retoma la alimentación del inversor y recarga las baterías. Fin de la descarga.'}
+        ],
+        done:'✔ Evento de red superado. En el sitio real: verificar alarmas en el panel de la UPS y registrar el evento con su duración.'
+    },
+    {
+        code:'P-04', title:'Cambio de fuente de la barra de bypass',
+        setup: {...NORMAL},
+        steps: [
+            {sw:'MT4', to:false, label:'Abrir MT4',
+             detail:'Se desconecta la UPS de respaldo de la barra de bypass. La barra queda momentáneamente sin fuente: hágalo solo con el inversor principal operando.'},
+            {sw:'MT2', to:true, label:'Cerrar MT2',
+             detail:'La barra de bypass queda alimentada desde la red G. Regla de oro: MT2 y MT4 jamás cerrados a la vez (choque de fuentes).'}
+        ],
+        done:'✔ Barra de bypass transferida a red G. El SSW y el bypass mecánico ahora dependen de la red directa.'
+    },
+    {
+        code:'P-05', title:'Aislamiento total de la UPS (carga siempre energizada)',
+        setup: {...NORMAL},
+        steps: [
+            {sw:'INV_SW', to:false, label:'Apagar el inversor (INV OFF)',
+             detail:'Transferencia sin corte al bypass estático (SSW). La carga pasa a la barra de bypass a través de la UPS.'},
+            {sw:'BYP_MTTO', to:true, label:'Cerrar BYP MTTO (bypass interno de la UPS)',
+             detail:'El bypass mecánico interno queda en paralelo con el SSW: la carga ya no depende de la electrónica de la UPS. Nunca cerrarlo con el inversor operando.'},
+            {sw:'MT6', to:true, label:'Cerrar MT6 (bypass externo)',
+             detail:'La barra de carga queda alimentada directamente desde la barra de bypass, en paralelo con la salida de la UPS. Misma fuente: sin cruce de fases.'},
+            {sw:'MT7', to:false, label:'Abrir MT7',
+             detail:'Se desconecta la salida de la UPS. La carga permanece energizada por MT6 sin interrupción.'},
+            {sw:'QB', to:false, label:'Abrir QB (breaker de baterías)',
+             detail:'Se aísla el banco de baterías del bus DC. Con el inversor apagado y la salida abierta, el banco ya no participa: se desconecta antes de desenergizar el frente AC.'},
+            {sw:'MT3', to:false, label:'Abrir MT3',
+             detail:'Se desenergiza la entrada de bypass, el SSW y el BYP MTTO interno. Aparecerá la alarma de falta de bypass: es la condición esperada.'},
+            {sw:'MT1', to:false, label:'Abrir MT1',
+             detail:'Se aísla el rectificador. La UPS queda 100 % desenergizada (AC y DC) para intervención segura — aplicar LOTO en el equipo real.'}
+        ],
+        done:'✔ UPS principal totalmente desenergizada (AC y DC) con la carga crítica siempre energizada por bypass externo MT6, alimentado desde la salida de la UPS de respaldo. La carga conserva respaldo de baterías a través de la UPS de respaldo durante toda la intervención.'
+    },
+    {
+        code:'P-06', title:'Reposición de la UPS en servicio',
+        setup: {...NORMAL, INV_SW:false, BYP_MTTO:true, MT6:true, MT7:false, MT3:false, MT1:false, QB:false},
+        steps: [
+            {sw:'MT1', to:true, label:'Cerrar MT1',
+             detail:'Energiza el rectificador y repone el bus DC.'},
+            {sw:'QB', to:true, label:'Cerrar QB',
+             detail:'Reconecta el banco de baterías al bus DC: comienza la recarga.'},
+            {sw:'MT3', to:true, label:'Cerrar MT3',
+             detail:'Repone la entrada de bypass: el SSW y el BYP MTTO interno toman la carga en paralelo con MT6 (misma fuente).'},
+            {sw:'MT7', to:true, label:'Cerrar MT7',
+             detail:'Reconecta la salida de la UPS a la barra de carga.'},
+            {sw:'MT6', to:false, label:'Abrir MT6',
+             detail:'La carga queda alimentada por la salida de la UPS (SSW + bypass interno).'},
+            {sw:'BYP_MTTO', to:false, label:'Abrir BYP MTTO',
+             detail:'La carga queda únicamente en el SSW. Condición obligatoria antes de encender el inversor (enclavamiento).'},
+            {sw:'INV_SW', to:true, label:'Encender el inversor (INV ON)',
+             detail:'Transferencia sincronizada de SSW a inversor: retorno a doble conversión con carga protegida.'}
+        ],
+        done:'✔ UPS repuesta en servicio: doble conversión, carga crítica protegida y banco de baterías en recarga.'
+    }
+];
+
+/* ---------- Demo automática ---------- */
+let autoTimer = null;
+function stopAuto(){
+    if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    const b = document.getElementById('btn-auto');
+    if(b) b.textContent = '▶ Ejecutar demo automática';
+}
+function autoRun(){
+    if(!activeProc) return;
+    if(autoTimer){ stopAuto(); logEvent(`${activeProc.code}: demo automática detenida.`, 'info'); return; }
+    if(activeStep >= activeProc.steps.length){ return; }
+    logEvent(`${activeProc.code}: demo automática iniciada.`, 'info');
+    document.getElementById('btn-auto').textContent = '⏸ Detener demo';
+    const stepFn = () => {
+        if(!activeProc || activeStep >= activeProc.steps.length ||
+           document.getElementById('error-screen').style.display === 'flex'){ stopAuto(); return; }
+        const s = activeProc.steps[activeStep];
+        if(state[s.sw] !== s.to) toggle(s.sw); else checkGuided(s.sw);
+        if(activeProc && activeStep < activeProc.steps.length) autoTimer = setTimeout(stepFn, 2300);
+        else stopAuto();
+    };
+    autoTimer = setTimeout(stepFn, 800);
+}
+
+let activeProc = null, activeStep = 0;
+
+/* ---------- Modo evaluación ---------- */
+let trainEval = false;                 // selector del panel (guiado / evaluación)
+let isEval = false, evalRunning = false;
+let evalErrors = 0, evalSec = 0;
+let pendingFix = {};                   // maniobras incorrectas pendientes de corregir
+
+const MISSIONS = {
+    'P-01': 'Transfiera la carga al bypass interno de mantenimiento y aísle el rectificador, <b>sin desenergizar la carga crítica</b>.',
+    'P-02': 'Retorne el sistema a doble conversión desde bypass de mantenimiento, <b>sin desenergizar la carga crítica</b>.',
+    'P-03': 'Gestione una falla de red: lleve el sistema a respaldo por batería y restablezca la operación normal.',
+    'P-04': 'Transfiera la fuente de la barra de bypass desde la UPS de respaldo a la red G, <b>sin choque de fuentes</b>.',
+    'P-05': 'Desenergice completamente la UPS principal (AC y DC) manteniendo la carga crítica <b>siempre energizada</b>. Recuerde: tras abrir la salida, el breaker de baterías se abre antes de desenergizar el frente AC.',
+    'P-06': 'Reponga la UPS en servicio hasta doble conversión, <b>sin desenergizar la carga crítica</b>.'
+};
+
+function setTrainMode(ev){
+    trainEval = ev;
+    document.getElementById('ms-guiado').className = ev ? '' : 'sel';
+    document.getElementById('ms-eval').className = ev ? 'sel ev' : '';
+    document.getElementById('proc-panel-title').textContent = ev ? 'Modo evaluación' : 'Procedimientos guiados';
+    document.getElementById('proc-hint').innerHTML = ev
+        ? '<b>Modo evaluación:</b> seleccione un procedimiento y ejecútelo <b>de memoria</b>, sin guía visual. Cada maniobra incorrecta descuenta 10 puntos. Activar un enclavamiento de seguridad o desenergizar la carga crítica <b>reprueba de inmediato</b>. Se aprueba con 80 o más.'
+        : '<b>Modo libre:</b> haz clic en los interruptores (G, MT1–MT8, Q.RESP, BYP MTTO, QB) e <b>INV ON/OFF</b> para operar. Selecciona un procedimiento para practicar la secuencia correcta con guía paso a paso.';
+}
+
+function fmtSec(s){ return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`; }
+
+function refreshEvalStats(){
+    if(!activeProc) return;
+    document.getElementById('ev-prog').textContent = `${activeStep}/${activeProc.steps.length}`;
+    document.getElementById('ev-err').textContent = evalErrors;
+    document.getElementById('ev-time').textContent = fmtSec(evalSec);
+}
+
+function finishEval(){
+    evalRunning = false;
+    const score = Math.max(0, 100 - 10 * evalErrors);
+    const pass = score >= 80;
+    const r = document.getElementById('eval-result');
+    r.className = pass ? 'pass' : 'fail';
+    r.style.display = 'block';
+    document.getElementById('ev-grade').textContent = pass ? '✔ APROBADO' : '✘ REPROBADO';
+    document.getElementById('ev-score').textContent = `${score} / 100`;
+    document.getElementById('ev-det').textContent =
+        `Procedimiento completado en ${fmtSec(evalSec)} · ${evalErrors} maniobra(s) incorrecta(s) (−10 c/u) · Se aprueba con ≥ 80.`;
+    document.getElementById('btn-retry').style.display = 'block';
+    logEvent(`${activeProc.code} EVALUACIÓN: ${pass ? 'APROBADO' : 'REPROBADO'} — puntaje ${score}/100, ${evalErrors} error(es), tiempo ${fmtSec(evalSec)}.`, pass ? 'ok' : 'crit');
+}
+
+function failEval(reason){
+    if(!evalRunning) return;
+    evalRunning = false;
+    const r = document.getElementById('eval-result');
+    r.className = 'fail';
+    r.style.display = 'block';
+    document.getElementById('ev-grade').textContent = '✘ REPROBADO';
+    document.getElementById('ev-score').textContent = '0 / 100';
+    document.getElementById('ev-det').textContent = reason + ` Tiempo: ${fmtSec(evalSec)} · Pasos completados: ${activeStep}/${activeProc.steps.length}.`;
+    document.getElementById('btn-retry').style.display = 'block';
+    hideRing();
+    logEvent(`${activeProc.code} EVALUACIÓN REPROBADA: ${reason}`, 'crit');
+}
+
+function retryEval(){
+    if(!activeProc) return;
+    const idx = PROCS.indexOf(activeProc);
+    startProc(idx);
+}
+
+function startProc(i){
+    stopAuto();
+    activeProc = PROCS[i]; activeStep = 0;
+    isEval = trainEval;
+    evalErrors = 0; evalSec = 0; pendingFix = {};
+    evalRunning = isEval;
+    state = {...activeProc.setup};
+    eodTripped = false; batSec = 0;
+    document.getElementById('error-screen').style.display='none';
+    document.querySelectorAll('.wire').forEach(w => w.classList.remove('short'));
+    logEvent(`${activeProc.code} ${isEval ? 'EVALUACIÓN iniciada' : 'iniciado'}: ${activeProc.title}. Escenario preparado.`, 'info');
+    document.getElementById('proc-menu').style.display='none';
+    document.getElementById('proc-hint').style.display='none';
+    document.getElementById('proc-active').style.display='flex';
+    document.getElementById('proc-done').style.display='none';
+    document.getElementById('proc-title').textContent = `${activeProc.code} · ${activeProc.title}` + (isEval ? ' — EVALUACIÓN' : '');
+    // Vistas según modo
+    document.getElementById('eval-box').style.display = isEval ? 'flex' : 'none';
+    document.getElementById('eval-result').style.display = 'none';
+    document.getElementById('btn-retry').style.display = 'none';
+    document.getElementById('proc-steps').style.display = isEval ? 'none' : 'flex';
+    document.getElementById('btn-auto').style.display = isEval ? 'none' : 'block';
+    if (isEval) {
+        document.getElementById('eval-mission').innerHTML = '<b>Objetivo:</b> ' + (MISSIONS[activeProc.code] || 'Ejecute la secuencia completa en el orden correcto.');
+        refreshEvalStats();
+        hideRing();
+    }
+    renderSteps();
+    update();
+}
+
+function cancelProc(userAction){
+    stopAuto();
+    if(activeProc && userAction && isEval && evalRunning) logEvent(`${activeProc.code} evaluación abandonada por el usuario.`, 'warn');
+    else if(activeProc && userAction) logEvent(`${activeProc.code} finalizado por el usuario.`, 'info');
+    activeProc = null; activeStep = 0;
+    isEval = false; evalRunning = false; pendingFix = {};
+    document.getElementById('proc-menu').style.display='flex';
+    document.getElementById('proc-hint').style.display='block';
+    document.getElementById('proc-active').style.display='none';
+    hideRing();
+}
+
+function renderSteps(){
+    if (isEval) { refreshEvalStats(); hideRing(); return; }
+    const box = document.getElementById('proc-steps');
+    box.innerHTML = '';
+    activeProc.steps.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'step ' + (idx < activeStep ? 'done' : idx === activeStep ? 'current' : '');
+        div.innerHTML = `<span class="dot">${idx < activeStep ? '✓' : idx+1}</span><span><b>${s.label}</b><small>${s.detail}</small></span>`;
+        box.appendChild(div);
+    });
+    if(activeStep < activeProc.steps.length) showRing(activeProc.steps[activeStep].sw);
+    else hideRing();
+}
+
+function showRing(sw){
+    const p = SW_POS[sw]; const r = document.getElementById('guide-ring');
+    if(!p){ hideRing(); return; }
+    r.setAttribute('cx', p[0]); r.setAttribute('cy', p[1]);
+    r.style.display = 'block';
+}
+function hideRing(){ document.getElementById('guide-ring').style.display='none'; }
+
+function checkGuided(id){
+    if(!activeProc || activeStep >= activeProc.steps.length) return;
+    if(isEval && !evalRunning) return;
+    const step = activeProc.steps[activeStep];
+    if(id === step.sw && state[id] === step.to){
+        delete pendingFix[id];
+        logEvent(`${activeProc.code} paso ${activeStep+1} completado: ${step.label}`, 'ok');
+        activeStep++;
+        renderSteps();
+        if(activeStep >= activeProc.steps.length){
+            if(isEval){ finishEval(); }
+            else {
+                const d = document.getElementById('proc-done');
+                d.textContent = activeProc.done;
+                d.style.display = 'block';
+                logEvent(`${activeProc.code} completado con éxito.`, 'ok');
+            }
+            hideRing();
         }
-
-        function update() {
-            const RED_LIVE = state.G;
-            const mt1_on = RED_LIVE && state.MT1;
-            const mt4_on = state.INV_RESP_SW && state.MT4;
-            const bypass_bus = (RED_LIVE && state.MT2) || mt4_on;
-            const mt3_on = bypass_bus && state.MT3;
-            
-            const rect_on = mt1_on;
-            // Corrección aquí: Si el rectificador está apagado (por MT1 abierto o pérdida de red G) 
-            // y el interruptor del inversor está ON, entonces la UPS asume carga de baterías.
-            const is_on_battery = !rect_on && state.INV_SW; 
-            const inv_on = (rect_on || true) && state.INV_SW;
-            const ssw_on = !state.INV_SW && mt3_on;
-            const mech_byp_on = mt3_on && state.BYP_MTTO;
-            
-            const ups_total_out = inv_on || ssw_on || mech_byp_on;
-
-            // --- PROTECCIONES SINCRONISMO ---
-            if (state.MT6 && inv_on) { 
-                showError("MT6 Cerrado: Falla por cruce de fases. Apague el inversor antes de cerrar el bypass de mantenimiento."); return; 
-            }
-            if (state.MT5 && (inv_on || (state.MT4 && state.INV_RESP_SW))) { 
-                showError("MT5 Cerrado: ¡Peligro de Cortocircuito! No inyectar Red G directa si hay Inversores operando."); return; 
-            }
-            if (state.MT2 && state.MT4 && state.INV_RESP_SW && state.G) {
-                showError("MT2 y MT4 Cerrados: Choque de fuentes en barra de Bypass. Si cierra MT2, abra MT4."); return;
-            }
-            if (state.BYP_MTTO && inv_on) {
-                showError("BYP MTTO Cerrado: Choque de fases interno. Apague el inversor (INV OFF) antes de operar el Bypass Mecánico."); return;
-            }
-
-            const mt7_on = ups_total_out && state.MT7;
-            const load_bus = mt7_on || (bypass_bus && state.MT6) || (RED_LIVE && state.MT5);
-            const final_on = load_bus && state.MT8;
-
-            // --- BOTÓN INVERSOR DINÁMICO ---
-            const btnInv = document.getElementById('btn-INV_SW');
-            const txtInv = document.getElementById('txt-INV_SW');
-            if (state.INV_SW) {
-                btnInv.setAttribute("fill", "#00ffcc");
-                txtInv.textContent = "INV ON";
-                txtInv.setAttribute("fill", "#000");
+    } else {
+        // Maniobra incorrecta (otro interruptor, o el esperado en sentido contrario)
+        if(isEval){
+            if(pendingFix[id] !== undefined && state[id] === pendingFix[id]){
+                delete pendingFix[id];
+                logEvent(`Maniobra corregida: ${SW_LABEL[id]} devuelto a su posición.`, 'info');
             } else {
-                btnInv.setAttribute("fill", "#ff0000");
-                txtInv.textContent = "INV OFF";
-                txtInv.setAttribute("fill", "#fff");
+                pendingFix[id] = !state[id];
+                evalErrors++;
+                refreshEvalStats();
+                logEvent(`Maniobra incorrecta (−10): ${SW_LABEL[id]}.`, 'warn');
             }
-
-            // --- ALARMAS DINÁMICAS ---
-            let html = "";
-            if (!state.MT3) {
-                html += `<div class="alarm alarm-warn">⚠️ ALARMA: Falta de Bypass (MT3 abierto)</div>`;
-            } else if (!bypass_bus) {
-                html += `<div class="alarm alarm-warn">⚠️ ALARMA: Bypass no disponible (Sin energía en barra)</div>`;
-            }
-
-            if (!state.INV_SW && (ssw_on || mech_byp_on)) {
-                html += `<div class="alarm alarm-warn" style="background:#443300; color:#ffcc00;">⚠️ CARGA ALIMENTADA POR BYPASS</div>`;
-            }
-            
-            if (is_on_battery) {
-                html += `<div class="alarm alarm-crit">🔋 FALLA AC - UPS DESCARGANDO BATERÍAS</div>`;
-            }
-            document.getElementById('status-bar').innerHTML = html;
-
-            // --- CÁLCULOS MEMORIA TÉCNICA ---
-            const kwLoad = parseFloat(document.getElementById('in-kw').value) || 0;
-            const bancos = parseInt(document.getElementById('in-bancos').value) || 1;
-            const batsPerBanco = parseInt(document.getElementById('in-bats').value) || 32;
-            
-            const agingFactor = 0.95; const eta = 0.95; const ahNominal = 170; 
-            const kTemp = 1.0; const vCorteBat = 10.5; const H = 8; const kPeukert = 1.38;
-
-            const cEol = ahNominal * agingFactor * kTemp;
-            const vTotalDC = batsPerBanco * vCorteBat; 
-            const iRealTotal = (kwLoad * 1000) / (eta * vTotalDC);
-            const iRealBanco = iRealTotal / bancos;
-
-            document.getElementById('out-amps').innerText = `${iRealTotal.toFixed(2)} A`;
-
-            let mins = 0;
-            if (iRealBanco > 0) {
-                const ratio = cEol / (iRealBanco * H);
-                mins = (H * Math.pow(ratio, kPeukert)) * 60;
-            }
-
-            const hh = Math.floor(mins / 60);
-            const mm = Math.floor(mins % 60);
-            
-            const dynamicTimeStr = (final_on && (inv_on || ssw_on || mech_byp_on)) ? `${hh}h ${mm}m` : "00h 00m";
-            
-            document.getElementById('out-autonomia').innerText = dynamicTimeStr;
-            document.getElementById('out-autonomia').style.color = is_on_battery ? "#ff9900" : "#00ffcc";
-
-            // --- INYECCIÓN EN MEMORIA DE CÁLCULO ---
-            document.getElementById('calc-ceol').innerText = `${cEol.toFixed(1)} Ah`;
-            document.getElementById('calc-idc-eq').innerText = `(${kwLoad} × 1000) / (0.95 × ${vTotalDC})`;
-            document.getElementById('calc-idc').innerText = `${iRealTotal.toFixed(2)} A`;
-            document.getElementById('calc-ibanco').innerText = `${iRealBanco.toFixed(2)} A`;
-            document.getElementById('calc-time').innerText = dynamicTimeStr;
-
-            // --- ILUMINACIÓN CABLES Y BACKFEED ---
-            const map = {
-                'w-red-entry': true, 'w-g-to-bus': state.G, 'w-main-bus': state.G,
-                'w-in-mt1': state.G, 'w-in-mt2': state.G, 'w-in-mt5': state.G,
-                'w-in-mt3': bypass_bus, 'w-in-mt6': bypass_bus,
-                
-                'w-mt1-out': mt1_on, 'w-mt2-out': bypass_bus, 'w-resp-out': true,
-                'w-mt4-out': bypass_bus, 'w-byp-bus': bypass_bus, 
-                
-                'w-mt3-out': mt3_on, 'w-ups-byp-split': mt3_on,
-                
-                'w-ups-in-ac': mt1_on, 'w-dc-link': rect_on, 'w-bat-link': rect_on || is_on_battery,
-                'w-inv-in': rect_on || is_on_battery, 'w-inv-out-pre': inv_on, 'w-inv-out-post': inv_on,
-                
-                'w-ssw-out': ups_total_out, 
-                'w-byp-mtto-out': ups_total_out,
-                
-                'w-ups-out-horiz': ups_total_out, 'w-ups-out-vert': ups_total_out,
-                
-                'w-mt5-out': load_bus, 'w-mt6-out': load_bus, 'w-mt7-out': load_bus,
-                
-                'w-load-bus': load_bus, 'w-in-mt8': load_bus, 'w-final': final_on
-            };
-
-            for (let id in map) {
-                const el = document.getElementById(id);
-                if (!el) continue;
-                el.classList.remove('active', 'battery', 'resp', 'short');
-                if (map[id]) {
-                    if (is_on_battery && (id.includes('bat') || id.includes('inv-in') || id.includes('inv-out') || id.includes('ups-out') || id.includes('ssw-out') || id.includes('byp-mtto-out') || id.includes('mt7') || id.includes('load') || id.includes('final') || id.includes('mt5-out') || id.includes('mt6-out'))) {
-                        el.classList.add('battery');
-                    } else if (id.includes('resp') || (id === 'w-byp-bus' || id === 'w-mt4-out' || id === 'w-in-mt3' || id === 'w-in-mt6') && mt4_on && !state.MT2) {
-                        el.classList.add('resp');
-                    } else {
-                        el.classList.add('active');
-                    }
-                }
-            }
-            
-            // Iluminación Componentes
-            updateBox('RECT', rect_on, 'ac'); 
-            updateBox('BAT', is_on_battery, 'dc');
-            updateBox('INV', inv_on, is_on_battery ? 'dc' : 'ac'); 
-            updateBox('SSW', ssw_on, 'ac');
-            updateBox('RESP-INV', state.INV_RESP_SW, 'ac');
-
-            // Cuchillas
-            for (let k in state) {
-                const sw = document.getElementById('sw-' + k);
-                if (sw) {
-                    if (k === 'MT7') sw.setAttribute('transform', `rotate(${state[k]?0:-45}, 0, 0)`); 
-                    else if (k === 'INV_SW') {} // Es botón
-                    else if (k === 'BYP_MTTO') sw.setAttribute('transform', `rotate(${state[k]?0:45}, 0, -15)`);
-                    else sw.setAttribute('transform', `rotate(${state[k]?0:45}, 0, -20)`);
-                    sw.setAttribute('stroke', state[k] ? '#0f0' : '#f00');
-                }
-            }
-            document.getElementById('load-box').style.fill = final_on ? "#004422" : "#1a1d23";
+        } else if(id !== step.sw){
+            logEvent(`Maniobra fuera de secuencia: ${SW_LABEL[id]}. Paso esperado: ${step.label}`, 'warn');
         }
+    }
+}
 
-        function updateBox(id, on, type) {
-            const b = document.getElementById('box-' + id);
-            if (!b) return;
-            b.classList.remove('on-ac', 'on-dc');
-            if (on) b.classList.add(type === 'ac' ? 'on-ac' : 'on-dc');
+/* ================== OPERACIÓN ================== */
+function toggle(id) {
+    state[id] = !state[id];
+    if (id === 'INV_SW' && state[id]) eodTripped = false;
+    if(id === 'INV_SW') logEvent(`Inversor ${state[id] ? 'ENCENDIDO (INV ON)' : 'APAGADO (INV OFF)'}`, 'op');
+    else logEvent(`${SW_LABEL[id]} ${state[id] ? 'CERRADO' : 'ABIERTO'}`, 'op');
+    checkGuided(id);
+    update();
+}
+
+function rearmarSistema() {
+    state = {...NORMAL};
+    eodTripped = false;
+    document.querySelectorAll('.wire').forEach(w => w.classList.remove('short', 'active', 'battery', 'resp'));
+    document.getElementById('error-screen').style.display = 'none';
+    batSec = 0;
+    if(activeProc){
+        if(isEval && evalRunning) failEval('Evaluación interrumpida por rearme del sistema.');
+        if(!(isEval && document.getElementById('eval-result').style.display === 'block')){
+            logEvent(`${activeProc.code} cancelado por rearme del sistema.`, 'warn');
+            cancelProc(false);
         }
+    }
+    logEvent('Sistema restablecido a condición inicial (doble conversión).', 'info');
+    update();
+}
 
-        function showError(msg) {
-            document.getElementById('error-text').innerText = msg;
-            document.getElementById('error-screen').style.display = 'flex';
-            document.querySelectorAll('.wire').forEach(w => w.classList.add('short'));
+/* ================== AUTONOMÍA EN TIEMPO REAL ================== */
+let batSec = 0;
+let eodTripped = false;   // fin de descarga: inversor apagado por baja tensión DC
+window._dbgSetBatSec = s => { batSec = s; };
+setInterval(() => {
+    if (evalRunning) { evalSec++; const el = document.getElementById('ev-time'); if (el) el.textContent = fmtSec(evalSec); }
+    if (window._simFlags && window._simFlags.onBattery) { batSec++; update(); }
+}, 1000);
+
+function fmtHM(mins){
+    const hh = Math.floor(mins / 60), mm = Math.floor(mins % 60);
+    return `${String(hh).padStart(2,'0')}h ${String(mm).padStart(2,'0')}m`;
+}
+
+/* ================== MODO DE OPERACIÓN ================== */
+let lastMode = null;
+function setMode(cls, label, desc){
+    const b = document.getElementById('mode-banner');
+    b.className = '';
+    b.classList.add(cls);
+    document.getElementById('mode-label').textContent = label;
+    document.getElementById('mode-desc').textContent = desc;
+    if(lastMode !== label){
+        if(lastMode !== null) logEvent(`Cambio de modo: ${label}`, cls === 'm-crit' ? 'crit' : cls === 'm-bat' ? 'warn' : 'info');
+        lastMode = label;
+    }
+}
+
+/* ================== LÓGICA PRINCIPAL (validada) ================== */
+function update() {
+    const RED_LIVE = state.G;
+    const mt1_on = RED_LIVE && state.MT1;
+    const mt4_on = state.INV_RESP_SW && state.MT4;
+    const bypass_bus = (RED_LIVE && state.MT2) || mt4_on;
+    const mt3_on = bypass_bus && state.MT3;
+
+    const rect_on = mt1_on;
+    // Fuente DC del inversor: rectificador o banco de baterías (con QB cerrado).
+    const dc_ok = rect_on || state.QB;
+    // Si el rectificador está apagado (MT1 abierto o pérdida de red G)
+    // y el inversor está ON con el banco conectado, la UPS asume carga de baterías.
+    const is_on_battery = !rect_on && state.INV_SW && state.QB;
+    const inv_failed = state.INV_SW && !dc_ok;      // inversor comandado ON pero sin fuente DC
+    const inv_on = state.INV_SW && dc_ok;
+    // El SSW toma la carga si el inversor está apagado o pierde su fuente (transferencia automática).
+    const ssw_on = mt3_on && (!state.INV_SW || inv_failed);
+    const mech_byp_on = mt3_on && state.BYP_MTTO;
+
+    const ups_total_out = inv_on || ssw_on || mech_byp_on;
+
+    // --- PROTECCIONES / ENCLAVAMIENTOS ---
+    if (state.MT6 && inv_on) {
+        logEvent('ENCLAVAMIENTO: MT6 cerrado con inversor operando — maniobra bloqueada.', 'crit');
+        showError("MT6 Cerrado: Falla por cruce de fases. Apague el inversor antes de cerrar el bypass de mantenimiento."); return;
+    }
+    if (state.MT5 && (inv_on || (state.MT4 && state.INV_RESP_SW))) {
+        logEvent('ENCLAVAMIENTO: MT5 cerrado con inversores operando — maniobra bloqueada.', 'crit');
+        showError("MT5 Cerrado: ¡Peligro de Cortocircuito! No inyectar Red G directa si hay Inversores operando."); return;
+    }
+    if (state.MT2 && state.MT4 && state.INV_RESP_SW && state.G) {
+        logEvent('ENCLAVAMIENTO: MT2 y MT4 cerrados — choque de fuentes en barra de bypass.', 'crit');
+        showError("MT2 y MT4 Cerrados: Choque de fuentes en barra de Bypass. Si cierra MT2, abra MT4."); return;
+    }
+    if (state.BYP_MTTO && inv_on) {
+        logEvent('ENCLAVAMIENTO: BYP MTTO cerrado con inversor operando — maniobra bloqueada.', 'crit');
+        showError("BYP MTTO Cerrado: Choque de fases interno. Apague el inversor (INV OFF) antes de operar el Bypass Mecánico."); return;
+    }
+
+    const mt7_on = ups_total_out && state.MT7;
+    const load_bus = mt7_on || (bypass_bus && state.MT6) || (RED_LIVE && state.MT5);
+    const final_on = load_bus && state.MT8;
+
+    if (isEval && evalRunning && !final_on) {
+        failEval('La carga crítica quedó desenergizada durante la maniobra.');
+    }
+
+    // Fuente actual de la barra de bypass (condición normal: salida de la UPS de respaldo por MT4)
+    const byp_from_resp = mt4_on && !(RED_LIVE && state.MT2);
+    const byp_src_name = (RED_LIVE && state.MT2) ? 'red G' : (mt4_on ? 'UPS de respaldo' : 'sin fuente');
+    const byp_resp_txt = byp_from_resp
+        ? 'la carga conserva respaldo de baterías a través de la UPS de respaldo'
+        : 'sin respaldo de baterías';
+    const bypSrcEl = document.getElementById('byp-src');
+    if (bypSrcEl) {
+        bypSrcEl.textContent = 'FUENTE: ' + byp_src_name.toUpperCase();
+        bypSrcEl.setAttribute('fill', !bypass_bus ? '#5f6b7a' : (byp_from_resp ? '#3fa9f5' : '#26cf85'));
+    }
+
+    // --- BOTÓN INVERSOR DINÁMICO ---
+    const btnInv = document.getElementById('btn-INV_SW');
+    const txtInv = document.getElementById('txt-INV_SW');
+    if (state.INV_SW) {
+        btnInv.setAttribute("fill", "#26cf85");
+        txtInv.textContent = "INV ON";
+        txtInv.setAttribute("fill", "#000");
+    } else {
+        btnInv.setAttribute("fill", "#ff2d2d");
+        txtInv.textContent = "INV OFF";
+        txtInv.setAttribute("fill", "#fff");
+    }
+
+    // --- ALARMAS DINÁMICAS ---
+    let html = "";
+    if (!state.MT3) {
+        html += `<div class="alarm alarm-warn">⚠️ ALARMA: Falta de Bypass (MT3 abierto)</div>`;
+    } else if (!bypass_bus) {
+        html += `<div class="alarm alarm-warn">⚠️ ALARMA: Bypass no disponible (Sin energía en barra)</div>`;
+    }
+    if ((!state.INV_SW || inv_failed) && (ssw_on || mech_byp_on)) {
+        html += `<div class="alarm alarm-warn">⚠️ CARGA ALIMENTADA POR BYPASS — ${byp_from_resp ? 'respaldada por la UPS de respaldo (UPS principal fuera de línea)' : 'sin respaldo de baterías'}</div>`;
+    }
+    if (!state.QB && state.INV_SW && rect_on) {
+        html += `<div class="alarm alarm-warn">⚠️ QB ABIERTO: banco de baterías desconectado — sin respaldo ante falla de red</div>`;
+    }
+    if (inv_failed) {
+        html += `<div class="alarm alarm-crit">⛔ INVERSOR SIN FUENTE DC (red y banco no disponibles) — transferencia automática a SSW</div>`;
+    }
+    if (is_on_battery) {
+        html += `<div class="alarm alarm-crit">🔋 FALLA AC — UPS DESCARGANDO BATERÍAS</div>`;
+    }
+
+    // --- CÁLCULOS MEMORIA TÉCNICA ---
+    const kwLoad = parseFloat(document.getElementById('in-kw').value) || 0;
+    const bancos = parseInt(document.getElementById('in-bancos').value) || 1;
+    const batsPerBanco = parseInt(document.getElementById('in-bats').value) || 32;
+
+    const agingFactor = 0.95; const eta = 0.95; const ahNominal = 170;
+    const kTemp = 1.0; const vCorteBat = 10.5; const H = 8; const kPeukert = 1.38;
+
+    const cEol = ahNominal * agingFactor * kTemp;
+    const vTotalDC = batsPerBanco * vCorteBat;
+    const iRealTotal = (kwLoad * 1000) / (eta * vTotalDC);
+    const iRealBanco = iRealTotal / bancos;
+
+    document.getElementById('out-amps').textContent = `${iRealTotal.toFixed(2)} A`;
+
+    let mins = 0;
+    if (iRealBanco > 0) {
+        const ratio = cEol / (iRealBanco * H);
+        mins = (H * Math.pow(ratio, kPeukert)) * 60;
+    }
+
+    // Autonomía restante durante descarga (en tiempo real 1:1)
+    if (!is_on_battery && batSec > 0) batSec = 0;
+    const remaining = Math.max(0, mins - batSec / 60);
+    const shownMins = is_on_battery ? remaining : mins;
+
+    // FIN DE DESCARGA (EOD): al agotarse la batería, el inversor se apaga
+    // por baja tensión DC y el SSW asume la carga automáticamente.
+    if (is_on_battery && mins > 0 && remaining <= 0 && !eodTripped) {
+        eodTripped = true;
+        state.INV_SW = false;
+        logEvent('FIN DE DESCARGA (EOD): tensión DC bajo el límite — apagado automático del inversor.', 'crit');
+        logEvent(mt3_on ? 'Transferencia automática de la carga al bypass estático (SSW).' : 'Bypass no disponible: la carga crítica queda desenergizada.', mt3_on ? 'warn' : 'crit');
+        return update();
+    }
+    if (eodTripped && (rect_on || state.INV_SW)) eodTripped = false;
+
+    const dynamicTimeStr = (final_on && (inv_on || ssw_on || mech_byp_on)) ? fmtHM(shownMins) : "00h 00m";
+
+    if (eodTripped) {
+        html += `<div class="alarm alarm-crit">⛔ FIN DE DESCARGA (EOD) — inversor apagado por baja tensión DC. ${mt3_on ? 'Carga transferida automáticamente al SSW.' : 'Bypass no disponible: carga desenergizada.'}</div>`;
+    }
+    document.getElementById('status-bar').innerHTML = html;
+
+    const autEl = document.getElementById('out-autonomia');
+    autEl.textContent = dynamicTimeStr;
+    autEl.style.color = is_on_battery ? "#f5a623" : "#26cf85";
+    document.getElementById('out-autonomia-cap').innerHTML = is_on_battery ? 'Autonomía restante (descargando)' : 'Autonomía estimada (T<sub>resp</sub>)';
+    document.getElementById('banner-aut').textContent = dynamicTimeStr;
+    document.getElementById('banner-aut-cap').textContent = is_on_battery ? 'Autonomía restante' : 'Autonomía estimada';
+
+    // Carga vs capacidad de marco (300 kVA, referencial)
+    const pct = Math.min(100, (kwLoad / 300) * 100);
+    document.getElementById('banner-load').textContent = `${pct.toFixed(1)}%`;
+    const bar = document.getElementById('loadbar-fill');
+    bar.style.width = pct + '%';
+    bar.style.background = pct > 90 ? 'var(--crit)' : pct > 70 ? 'var(--warn)' : 'var(--ac)';
+
+    // --- INYECCIÓN EN MEMORIA DE CÁLCULO ---
+    document.getElementById('calc-vdc-eq').textContent = `${batsPerBanco} × 10.5 V`;
+    document.getElementById('calc-vdc').textContent = `${vTotalDC.toFixed(1)} V`;
+    document.getElementById('calc-ceol').textContent = `${cEol.toFixed(1)} Ah`;
+    document.getElementById('calc-idc-eq').textContent = `(${kwLoad} kW × 1000) / (0.95 × ${vTotalDC.toFixed(1)} V)`;
+    document.getElementById('calc-idc').textContent = `${iRealTotal.toFixed(2)} A`;
+    document.getElementById('calc-ibanco').textContent = `${iRealBanco.toFixed(2)} A`;
+    document.getElementById('calc-t-eq').textContent = `8 h × [${cEol.toFixed(1)} / (${iRealBanco.toFixed(2)} × 8)]^1.38`;
+    document.getElementById('calc-thoras').textContent = `${(mins/60).toFixed(3)} h = ${mins.toFixed(1)} min`;
+    document.getElementById('calc-time').textContent = fmtHM(mins);
+
+    // --- MODO DE OPERACIÓN ---
+    if (!final_on) {
+        setMode('m-crit', 'CARGA DESENERGIZADA', 'La carga crítica no recibe alimentación. Revise la cadena de interruptores hasta MT8.');
+    } else if (is_on_battery) {
+        setMode('m-bat', 'RESPALDO POR BATERÍA', 'El inversor sostiene la carga desde el banco de baterías. Restablezca la red antes de agotar la autonomía.');
+    } else if (mt7_on && inv_on) {
+        setMode('m-ac', 'DOBLE CONVERSIÓN (NORMAL)', 'Operación normal: rectificador e inversor en línea. Carga protegida y baterías en flotación.');
+    } else if (mt7_on && mech_byp_on) {
+        setMode('m-byp', 'BYPASS DE MANTENIMIENTO', `La carga se alimenta por el bypass mecánico interno, con fuente desde ${byp_src_name}; ${byp_resp_txt}. La UPS principal puede intervenirse.`);
+    } else if (mt7_on && ssw_on) {
+        setMode('m-byp', 'BYPASS ESTÁTICO (SSW)', `La llave estática alimenta la carga desde la barra de bypass (fuente: ${byp_src_name}); ${byp_resp_txt}.`);
+    } else if (bypass_bus && state.MT6) {
+        setMode('m-byp', 'BYPASS EXTERNO (MT6)', `La barra de carga se alimenta directamente desde la barra de bypass por MT6 (fuente: ${byp_src_name}), fuera de la UPS principal; ${byp_resp_txt}.`);
+    } else if (RED_LIVE && state.MT5) {
+        setMode('m-byp', 'RED DIRECTA (MT5)', 'La carga se alimenta directamente de la red G, sin acondicionamiento ni respaldo de la UPS.');
+    } else {
+        setMode('m-ac', 'EN SERVICIO', 'Carga alimentada.');
+    }
+
+    window._simFlags = { onBattery: is_on_battery && final_on };
+
+    // --- ILUMINACIÓN CABLES Y BACKFEED ---
+    // Camino permanente de la barra de bypass (azul cuando la fuente es la UPS de respaldo)
+    const RESP_WIRES_BUS = ['w-byp-bus','w-mt4-out','w-in-mt3','w-in-mt6','w-mt3-out','w-ups-byp-split'];
+    // Camino hacia la carga, azul solo cuando el bypass está realmente alimentándola
+    const RESP_WIRES_LOAD = ['w-ssw-out','w-byp-mtto-out','w-mt6-out','w-ups-out-horiz','w-ups-out-vert','w-mt7-out','w-load-bus','w-in-mt8','w-final'];
+    const load_from_byp = !inv_on && (ssw_on || mech_byp_on || (bypass_bus && state.MT6));
+
+    const map = {
+        'w-red-entry': true, 'w-g-to-bus': state.G, 'w-main-bus': state.G,
+        'w-in-mt1': state.G, 'w-in-mt2': state.G, 'w-in-mt5': state.G,
+        'w-in-mt3': bypass_bus, 'w-in-mt6': bypass_bus,
+
+        'w-mt1-out': mt1_on, 'w-mt2-out': bypass_bus, 'w-resp-out': true,
+        'w-mt4-out': bypass_bus, 'w-byp-bus': bypass_bus,
+
+        'w-mt3-out': mt3_on, 'w-ups-byp-split': mt3_on,
+
+        'w-ups-in-ac': mt1_on, 'w-dc-link': rect_on,
+        'w-bat-link': state.QB && (rect_on || is_on_battery),
+        'w-qb-out': state.QB && (rect_on || is_on_battery),
+        'w-inv-in': rect_on || is_on_battery, 'w-inv-out-pre': inv_on, 'w-inv-out-post': inv_on,
+
+        'w-ssw-out': ups_total_out,
+        'w-byp-mtto-out': ups_total_out,
+
+        'w-ups-out-horiz': ups_total_out, 'w-ups-out-vert': ups_total_out,
+
+        'w-mt5-out': load_bus, 'w-mt6-out': load_bus, 'w-mt7-out': load_bus,
+
+        'w-load-bus': load_bus, 'w-in-mt8': load_bus, 'w-final': final_on
+    };
+
+    for (let id in map) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.classList.remove('active', 'battery', 'resp', 'short');
+        if (map[id]) {
+            if (is_on_battery && (id.includes('bat') || id.includes('qb') || id.includes('inv-in') || id.includes('inv-out') || id.includes('ups-out') || id.includes('ssw-out') || id.includes('byp-mtto-out') || id.includes('mt7') || id.includes('load') || id.includes('final') || id.includes('mt5-out') || id.includes('mt6-out'))) {
+                el.classList.add('battery');
+            } else if (id.includes('resp') ||
+                       (byp_from_resp && RESP_WIRES_BUS.includes(id)) ||
+                       (byp_from_resp && load_from_byp && RESP_WIRES_LOAD.includes(id))) {
+                el.classList.add('resp');
+            } else {
+                el.classList.add('active');
+            }
         }
+    }
 
-        update();
-    </script>
+    // Iluminación Componentes
+    updateBox('RECT', rect_on, 'ac');
+    updateBox('BAT', is_on_battery, 'dc');
+    updateBox('INV', inv_on, is_on_battery ? 'dc' : 'ac');
+    updateBox('SSW', ssw_on, 'ac');
+    updateBox('RESP-INV', state.INV_RESP_SW, 'ac');
+
+    // Cuchillas
+    for (let k in state) {
+        const sw = document.getElementById('sw-' + k);
+        if (sw) {
+            if (k === 'MT7') sw.setAttribute('transform', `rotate(${state[k]?0:-45}, 0, 0)`);
+            else if (k === 'QB') sw.setAttribute('transform', `rotate(${state[k]?0:-40}, -13, 0)`);
+            else if (k === 'INV_SW') {} // Es botón
+            else if (k === 'BYP_MTTO') sw.setAttribute('transform', `rotate(${state[k]?0:45}, 0, -15)`);
+            else sw.setAttribute('transform', `rotate(${state[k]?0:45}, 0, -20)`);
+            sw.setAttribute('stroke', state[k] ? '#0f0' : '#f00');
+        }
+    }
+    document.getElementById('load-box').style.fill = final_on ? "#004422" : "#1a1d23";
+}
+
+function updateBox(id, on, type) {
+    const b = document.getElementById('box-' + id);
+    if (!b) return;
+    b.classList.remove('on-ac', 'on-dc');
+    if (on) b.classList.add(type === 'ac' ? 'on-ac' : 'on-dc');
+}
+
+function showError(msg) {
+    document.getElementById('error-text').textContent = msg;
+    document.getElementById('error-screen').style.display = 'flex';
+    document.querySelectorAll('.wire').forEach(w => w.classList.add('short'));
+    if (isEval && evalRunning) failEval('Activó un enclavamiento de seguridad: la maniobra generaba riesgo de cortocircuito o cruce de fuentes.');
+}
+
+logEvent('Simulador inicializado — sistema en doble conversión.', 'info');
+update();
+</script>
 </body>
 </html>
